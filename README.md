@@ -8,8 +8,8 @@
 A Moodle question type for branching simulations. Students work through a case step by step: each decision reveals new
 evidence, uses up time or money and leads to its own consequences. The path is graded on the server.
 
-> Status: **alpha, under construction.** The question type installs, saves and checks scenarios and grades paths. Students cannot
-> take actions in the browser yet, and course backups do not include the scenario. Do not use it in courses.
+> Status: **alpha, under construction.** The question type installs, saves, checks, backs up and grades scenarios, and the
+> server accepts actions. The student interface that sends them is not there yet. Do not use it in courses.
 
 ## What it does
 
@@ -70,7 +70,9 @@ overview*.
 
 ## Capabilities, services and privacy
 
-The plugin adds no capabilities and no web services, and it contacts no other server. Attempts are stored by the question
+The plugin adds no capabilities and contacts no other server. Its one web service, `qtype_scenario_submit_step`, takes an
+action in a scenario. It accepts requests only from the owner of a quiz attempt in progress (within the time limit and the
+quiz access rules) or of their own question preview, and it returns only what the student has reached. Attempts are stored by the question
 engine, which also exports and deletes them for privacy requests. When the site remembers question defaults, the settings
 of the last new scenario question are kept as user preferences, which the privacy provider exports.
 
@@ -78,10 +80,10 @@ of the last new scenario question are kept as user preferences, which the privac
 
 - Attempts always use deferred feedback, whatever behaviour the quiz sets.
 - Files are matched by name, so give each media file of a question its own name.
+- Scenarios can be played in quizzes and question previews only.
 
 ## Roadmap
 
-- Course backup and restore
 - Step by step play with evidence log and resource meters
 - Visual scenario editor
 - Review with path replay and comparison with the reference solution

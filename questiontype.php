@@ -68,6 +68,7 @@ class qtype_scenario extends question_type {
         }
         $question->options->nodes = $DB->get_records('qtype_scenario_nodes', $filter, 'sortorder, id');
         $question->options->edges = $DB->get_records('qtype_scenario_edges', $filter, 'sortorder, id');
+        storage::add_node_keys($question->options->nodes, $question->options->edges);
         return true;
     }
 

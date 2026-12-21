@@ -2,6 +2,16 @@
 
 Notes for developers and site administrators moving between versions of Scenario.
 
+## 0.3.0
+
+No database changes.
+
+- New web service `qtype_scenario_submit_step` (AJAX). It returns a new `sequencecheck`; a page that also submits the
+  quiz form must copy it into the question's `:sequencecheck` field, or the quiz refuses the next page as out of
+  sequence.
+- `get_question_options()` adds `fromnodekey` and `tonodekey` to each action record (`storage::add_node_keys()`).
+- New backup and restore plugins. Attempt responses refer to actions by key and need no recoding.
+
 ## 0.2.0
 
 No database changes.

@@ -135,6 +135,23 @@ final class storage {
     }
 
     /**
+     * Add the keys of the states each action leads from and to. Restore compares questions by them, because ids differ.
+     *
+     * @param \stdClass[] $nodes Records of the states.
+     * @param \stdClass[] $edges Records of the actions, changed in place.
+     */
+    public static function add_node_keys(array $nodes, array $edges): void {
+        $keys = [];
+        foreach ($nodes as $node) {
+            $keys[$node->id] = $node->nodekey;
+        }
+        foreach ($edges as $edge) {
+            $edge->fromnodekey = $keys[$edge->fromnodeid] ?? '';
+            $edge->tonodekey = $keys[$edge->tonodeid] ?? '';
+        }
+    }
+
+    /**
      * Encode data for a text field.
      *
      * @param array $data Data.

@@ -2,6 +2,16 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.3.0
+
+- Web service `qtype_scenario_submit_step` takes one action, a typed answer or a step back, and returns only the state
+  reached, the actions now offered and the meters. Only the owner of a quiz attempt in progress, within its time and the
+  quiz access rules, or of their own question preview can use it. Requests from an outdated page are refused.
+- Actions are stored through the question engine, so quiz reports, regrading and review see them, and the events are
+  triggered.
+- Course backup, restore and duplication include the scenario, its media and the attempts. Restore recognises a
+  scenario that already exists on the site.
+
 ## 0.2.0
 
 - The editing form checks the design of a scenario: states and actions that nobody can reach, dead ends, loops without
