@@ -2,6 +2,16 @@
 
 Notes for developers and site administrators moving between versions of Scenario.
 
+## 0.5.0
+
+No database changes.
+
+- New web service `qtype_scenario_check_scenario` (AJAX, read only) runs the form's checks on a definition. It needs
+  `moodle/question:add`, `editmine` or `editall` in the given context and stores nothing.
+- `\qtype_scenario\local\scenario_check` holds the checks shared by the form and the service.
+- The editor uses the templates `qtype_scenario/author`, `author_node`, `author_edge`, `author_scenario` and
+  `author_lint`, and the AMD module `qtype_scenario/author_scenario`. The JSON field remains the only saved value.
+
 ## 0.4.0
 
 No database changes.

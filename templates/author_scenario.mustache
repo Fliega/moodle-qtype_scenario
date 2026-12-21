@@ -1,0 +1,51 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_scenario/author_scenario
+
+    Inspector of the whole scenario, shown when no state or action is selected. The editor script fills in the values.
+
+    Context variables required for this template:
+    * id - Prefix of the field ids.
+    * nodecount - Number of states.
+    * edgecount - Number of actions.
+
+    Example context (json):
+    {
+        "id": "qscn-author-1",
+        "nodecount": 5,
+        "edgecount": 6
+    }
+}}
+<h4 class="qscn-inspector-heading">{{#str}}inspectscenario, qtype_scenario{{/str}}</h4>
+<p class="small">{{#str}}scenariosize, qtype_scenario, {"nodes": {{nodecount}}, "edges": {{edgecount}} }{{/str}}</p>
+<p class="small">{{#str}}inspecthint, qtype_scenario{{/str}}</p>
+<div class="mb-2">
+    <label for="{{id}}-optimalpath">{{#str}}fieldoptimalpath, qtype_scenario{{/str}}</label>
+    <input type="text" id="{{id}}-optimalpath" class="form-control form-control-sm qscn-mono" spellcheck="false" data-qscn-field="optimalpath" data-qscn-format="list" aria-describedby="{{id}}-optimalpath-help">
+    <small id="{{id}}-optimalpath-help" class="form-text">{{#str}}fieldoptimalpath_help, qtype_scenario{{/str}}</small>
+</div>
+<div class="mb-2">
+    <label for="{{id}}-resources">{{#str}}fieldresources, qtype_scenario{{/str}}</label>
+    <textarea id="{{id}}-resources" class="form-control form-control-sm qscn-mono" rows="6" spellcheck="false" data-qscn-field="resources" data-qscn-format="json" aria-describedby="{{id}}-resources-help"></textarea>
+    <small id="{{id}}-resources-help" class="form-text">{{#str}}fieldresources_help, qtype_scenario{{/str}}</small>
+</div>
+<div class="mb-2">
+    <label for="{{id}}-profiles">{{#str}}fieldprofiles, qtype_scenario{{/str}}</label>
+    <textarea id="{{id}}-profiles" class="form-control form-control-sm qscn-mono" rows="4" spellcheck="false" data-qscn-field="profiles" data-qscn-format="json" aria-describedby="{{id}}-profiles-help"></textarea>
+    <small id="{{id}}-profiles-help" class="form-text">{{#str}}fieldprofiles_help, qtype_scenario{{/str}}</small>
+</div>

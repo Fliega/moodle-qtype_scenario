@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_scenario/author
+
+    Shell of the visual scenario editor. It stays hidden until the editor script has read the JSON field.
+
+    Context variables required for this template:
+    * id - Id of the editor.
+
+    Example context (json):
+    {
+        "id": "qscn-author-1"
+    }
+}}
+<div id="{{id}}" class="qscn-author mb-3" data-qscn-author hidden>
+    <div class="qscn-author-toolbar" role="toolbar" aria-label="{{#str}}editortoolbar, qtype_scenario{{/str}}">
+        <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}}editorview, qtype_scenario{{/str}}">
+            <button type="button" class="btn btn-outline-primary active" data-qscn-view="visual" aria-pressed="true">{{#str}}editorvisual, qtype_scenario{{/str}}</button>
+            <button type="button" class="btn btn-outline-primary" data-qscn-view="json" aria-pressed="false">{{#str}}editorjson, qtype_scenario{{/str}}</button>
+        </div>
+        <span class="qscn-author-tools" data-qscn-region="tools">
+            <button type="button" class="btn btn-secondary btn-sm" data-qscn-command="addstate">{{#str}}addstate, qtype_scenario{{/str}}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qscn-command="addending">{{#str}}addending, qtype_scenario{{/str}}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qscn-command="addaction">{{#str}}addaction, qtype_scenario{{/str}}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-qscn-command="arrange">{{#str}}arrange, qtype_scenario{{/str}}</button>
+        </span>
+        <span class="qscn-author-tools">
+            <label class="btn btn-secondary btn-sm mb-0" for="{{id}}-import">{{#str}}importjson, qtype_scenario{{/str}}</label>
+            <input type="file" id="{{id}}-import" class="qscn-visually-hidden" accept=".json,application/json" data-qscn-region="import">
+            <button type="button" class="btn btn-secondary btn-sm" data-qscn-command="export">{{#str}}exportjson, qtype_scenario{{/str}}</button>
+        </span>
+    </div>
+    <div class="qscn-author-message alert alert-danger" data-qscn-region="message" role="alert" hidden></div>
+    <div class="qscn-author-body" data-qscn-region="visual">
+        <div class="qscn-canvas" data-qscn-region="canvas" aria-label="{{#str}}editorcanvas, qtype_scenario{{/str}}" role="group">
+            <div class="qscn-canvas-inner" data-qscn-region="inner">
+                <svg class="qscn-edges" data-qscn-region="edges" aria-hidden="true" focusable="false"></svg>
+                <div class="qscn-nodes" data-qscn-region="nodes" role="list"></div>
+            </div>
+        </div>
+        <div class="qscn-inspector" data-qscn-region="inspector"></div>
+    </div>
+    <div class="qscn-lint" data-qscn-region="lint" aria-live="polite"></div>
+    <div class="qscn-visually-hidden" data-qscn-region="live" aria-live="polite"></div>
+    <p class="qscn-author-hint small">{{#str}}editorhint, qtype_scenario{{/str}}</p>
+</div>

@@ -23,13 +23,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use qtype_scenario\graph\definition_parser;
-use qtype_scenario\graph\graph_validator;
 use qtype_scenario\graph\starter;
 use qtype_scenario\graph\storage;
 use qtype_scenario\graph\template_library;
-use qtype_scenario\grading\trajectory_grader;
 use qtype_scenario\local\modes;
+use qtype_scenario\local\scenario_check;
 
 /**
  * Editing form of scenario questions.
@@ -60,6 +58,7 @@ class qtype_scenario_edit_form extends question_edit_form {
         $mform->addHelpButton('templategroup', 'template', 'qtype_scenario');
         $mform->registerNoSubmitButton('loadtemplate');
 
+        $this->add_editor($mform);
         $mform->addElement(
             'textarea',
             'scenario',
@@ -86,6 +85,18 @@ class qtype_scenario_edit_form extends question_edit_form {
 
         $this->add_backtracking_fields($mform, $config);
         $this->add_grading_fields($mform);
+    }
+
+    /**
+     * The visual editor. It works on the JSON field, which stays the fallback without JavaScript.
+     *
+     * @param MoodleQuickForm $mform Form.
+     */
+    private function add_editor(MoodleQuickForm $mform): void {
+        global $OUTPUT, $PAGE;
+        $id = html_writer::random_id('qscn-author');
+        $mform->addElement('html', $OUTPUT->render_from_template('qtype_scenario/author', ['id' => $id]));
+        $PAGE->requires->js_call_amd('qtype_scenario/author_scenario', 'init', [$id, 'id_scenario', $this->context->id]);
     }
 
     /**
@@ -176,54 +187,29 @@ class qtype_scenario_edit_form extends question_edit_form {
             $value = $mform->getElementValue($field);
             $values[$field] = is_array($value) ? reset($value) : $value;
         }
-        $parser = new definition_parser((string)$values['scenario']);
-        $validator = self::validator($parser, $values);
-        if (!$validator?->get_warnings()) {
+        $check = scenario_check::from_form($values, array_keys(qtype_scenario::DEFAULT_WEIGHTS));
+        if (!$check->warnings) {
             $mform->removeElement('acceptwarnings');
         }
-        $mform->getElement('graphcheck')->setText($this->check_result($parser, $validator));
+        $mform->getElement('graphcheck')->setText($this->check_result($check));
     }
 
     /**
      * What the checks found, for the form.
      *
-     * @param definition_parser $parser Parser of the current definition.
-     * @param graph_validator|null $validator Validator, null if the definition has errors.
+     * @param scenario_check $check Result of the checks.
      * @return string HTML.
      */
-    private function check_result(definition_parser $parser, ?graph_validator $validator): string {
+    private function check_result(scenario_check $check): string {
         $output = '';
-        $groups = [
-            'danger' => $parser->get_errors(),
-            'warning' => $validator?->get_warnings() ?? [],
-            'info' => $validator?->get_notices() ?? [],
-        ];
+        $groups = ['danger' => $check->errors, 'warning' => $check->warnings, 'info' => $check->notices];
         foreach ($groups as $style => $messages) {
             if ($messages) {
                 $output .= html_writer::div(html_writer::alist($messages, ['class' => 'mb-0']), 'alert alert-' . $style);
             }
         }
-        return $output ?: html_writer::div(get_string('graphcheckok', 'qtype_scenario'), 'alert alert-success');
-    }
-
-    /**
-     * Validator for the values in the form.
-     *
-     * @param definition_parser $parser Parser of the definition.
-     * @param array $values Values of the form.
-     * @return graph_validator|null Null if the definition has errors.
-     */
-    private static function validator(definition_parser $parser, array $values): ?graph_validator {
-        $graph = $parser->get_graph();
-        if ($graph === null) {
-            return null;
-        }
-        $weights = [];
-        foreach (array_keys(qtype_scenario::DEFAULT_WEIGHTS) as $name) {
-            $weights[$name] = (float)unformat_float($values['weight' . $name] ?? 0);
-        }
-        $grader = new trajectory_grader($weights, (float)unformat_float($values['repeatpenalty'] ?? 0));
-        return new graph_validator($graph, (string)($values['scenariomode'] ?? modes::DIAGNOSTIC), $grader);
+        $output = $output ?: html_writer::div(get_string('graphcheckok', 'qtype_scenario'), 'alert alert-success');
+        return html_writer::div($output, '', ['data-qscn-region' => 'formcheck']);
     }
 
     /**
@@ -238,10 +224,10 @@ class qtype_scenario_edit_form extends question_edit_form {
     #[\Override]
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        $parser = new definition_parser((string)$data['scenario']);
-        if ($parser->get_errors()) {
-            $errors['scenario'] = implode('<br>', $parser->get_errors());
-        } else if (empty($data['acceptwarnings']) && self::validator($parser, $data)->get_warnings()) {
+        $check = scenario_check::from_form($data, array_keys(qtype_scenario::DEFAULT_WEIGHTS));
+        if ($check->errors) {
+            $errors['scenario'] = implode('<br>', $check->errors);
+        } else if (empty($data['acceptwarnings']) && $check->warnings) {
             $errors['acceptwarnings'] = get_string('erroracceptwarnings', 'qtype_scenario');
         }
 

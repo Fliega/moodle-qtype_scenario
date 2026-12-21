@@ -2,6 +2,17 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.5.0
+
+- Visual scenario editor on the editing form: a map of the states and actions, with colours for the start, the endings
+  and critical, harmful and fatal actions, and a thicker line for the optimal path. States can be added, dragged into
+  place or moved with the arrow keys, and arranged automatically by their distance from the start.
+- An inspector edits the selected state or action, including costs, typed answers, state changes and conditions, and
+  the resources, case profiles and optimal path of the whole scenario. Renaming a key updates every reference to it.
+- The checks run while the author works and link to the states and actions they name.
+- Import and export the scenario as a JSON file. The JSON view edits the same definition as text and remains the way
+  to edit scenarios without JavaScript.
+
 ## 0.4.0
 
 - Students play scenarios in the quiz: the current state with the feedback on the last action, numbered action cards,

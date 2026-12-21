@@ -26,6 +26,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 $functions = [
+    'qtype_scenario_check_scenario' => [
+        'classname' => \qtype_scenario\external\check_scenario::class,
+        'description' => 'Check a scenario definition while it is being edited.',
+        'type' => 'read',
+        'ajax' => true,
+        'loginrequired' => true,
+    ],
     'qtype_scenario_submit_step' => [
         'classname' => \qtype_scenario\external\submit_step::class,
         'description' => 'Take an action in a scenario question, or take the last one back.',

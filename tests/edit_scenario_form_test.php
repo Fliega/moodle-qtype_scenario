@@ -131,6 +131,7 @@ final class edit_scenario_form_test extends \advanced_testcase {
     public function test_shows_saved_values(): void {
         $html = $this->form()->render();
         $this->assertStringContainsString(s(starter::graph()->to_json()), $html);
+        $this->assertStringContainsString('data-qscn-author', $html);
         $this->assertMatchesRegularExpression('/<option value="penalized"\s+selected/', $html);
         $this->assertMatchesRegularExpression('/name="weightoutcome"[^>]*value="0\.6"/s', $html);
     }

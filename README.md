@@ -8,8 +8,8 @@
 A Moodle question type for branching simulations. Students work through a case step by step: each decision reveals new
 evidence, uses up time or money and leads to its own consequences. The path is graded on the server.
 
-> Status: **alpha, under construction.** Scenarios can be written in JSON, played step by step and graded. The visual
-> editor and the review with the reference solution are still to come. Do not use it in courses yet.
+> Status: **alpha, under construction.** Scenarios can be built on a visual map or in JSON, played step by step and
+> graded. The review with the reference solution is still to come. Do not use it in courses yet.
 
 ## What it does
 
@@ -38,8 +38,13 @@ grade to 0.
 
 ## Scenario definition
 
-The scenario is edited as JSON. New questions start with a small working example, and four templates (one for each
-simulation mode) can replace it.
+Scenarios are built on a map: add states and endings, drag them into place (or move them with the arrow keys), and
+connect them with actions. Selecting a state or an arrow opens its fields beside the map; with nothing selected, the
+same panel edits the resources, case profiles and optimal path. The checks run as you work and link to the states and
+actions they mention. The JSON view shows the same scenario as text, and scenarios can be imported and exported as JSON
+files. Without JavaScript the JSON field is edited directly.
+
+New questions start with a small working example, and four templates (one for each simulation mode) can replace it.
 
 Before saving, the form checks the design and lists what it finds: states and actions nobody can reach, dead ends, loops
 without a way out, loops in sequential decision trees, a reference solution that does not work or is not perfect, and
@@ -73,10 +78,11 @@ overview*.
 
 ## Capabilities, services and privacy
 
-The plugin adds no capabilities and contacts no other server. Its one web service, `qtype_scenario_submit_step`, takes an
+The plugin adds no capabilities and contacts no other server. Its web service `qtype_scenario_submit_step` takes an
 action in a scenario. It accepts requests only from the owner of a quiz attempt in progress (within the time limit and the
 quiz access rules) or of their own question preview, and it returns only what the student has reached. Attempts are stored by the question
-engine, which also exports and deletes them for privacy requests. When the site remembers question defaults, the settings
+engine, which also exports and deletes them for privacy requests. The read-only service
+`qtype_scenario_check_scenario` checks a scenario for authors who can add or edit questions; it stores nothing. When the site remembers question defaults, the settings
 of the last new scenario question are kept as user preferences, which the privacy provider exports.
 
 ## Limitations
@@ -88,7 +94,6 @@ of the last new scenario question are kept as user preferences, which the privac
 
 ## Roadmap
 
-- Visual scenario editor
 - Review with path replay and comparison with the reference solution
 
 ## License

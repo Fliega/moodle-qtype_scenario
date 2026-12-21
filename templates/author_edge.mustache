@@ -1,0 +1,110 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_scenario/author_edge
+
+    Inspector of an action in the visual editor. The editor script fills in the values.
+
+    Context variables required for this template:
+    * id - Prefix of the field ids.
+    * nodes - All states: key and title.
+    * resources - All resources: key and label.
+    * optimal - Whether the action is part of the optimal path.
+
+    Example context (json):
+    {
+        "id": "qscn-author-1",
+        "nodes": [{"key": "start", "title": "Server down"}, {"key": "fixed", "title": "Fixed"}],
+        "resources": [{"key": "time", "label": "Time"}],
+        "optimal": true
+    }
+}}
+<h4 class="qscn-inspector-heading">{{#str}}inspectaction, qtype_scenario{{/str}}</h4>
+{{#optimal}}<p class="small qscn-inspector-optimal">{{#str}}inoptimalpath, qtype_scenario{{/str}}</p>{{/optimal}}
+<div class="mb-2">
+    <label for="{{id}}-key">{{#str}}fieldkey, qtype_scenario{{/str}}</label>
+    <input type="text" id="{{id}}-key" class="form-control form-control-sm" data-qscn-field="key" data-qscn-format="key" maxlength="50" spellcheck="false">
+</div>
+<div class="mb-2">
+    <label for="{{id}}-label">{{#str}}fieldlabel, qtype_scenario{{/str}}</label>
+    <input type="text" id="{{id}}-label" class="form-control form-control-sm" data-qscn-field="label" data-qscn-format="text" maxlength="255">
+</div>
+<div class="qscn-inspector-pair">
+    <div class="mb-2">
+        <label for="{{id}}-from">{{#str}}fieldfrom, qtype_scenario{{/str}}</label>
+        <select id="{{id}}-from" class="form-control form-control-sm" data-qscn-field="from" data-qscn-format="choice">
+            {{#nodes}}<option value="{{key}}">{{title}}</option>{{/nodes}}
+        </select>
+    </div>
+    <div class="mb-2">
+        <label for="{{id}}-to">{{#str}}fieldto, qtype_scenario{{/str}}</label>
+        <select id="{{id}}-to" class="form-control form-control-sm" data-qscn-field="to" data-qscn-format="choice">
+            {{#nodes}}<option value="{{key}}">{{title}}</option>{{/nodes}}
+        </select>
+    </div>
+</div>
+<div class="qscn-inspector-pair">
+    <div class="mb-2">
+        <label for="{{id}}-type">{{#str}}fieldtype, qtype_scenario{{/str}}</label>
+        <select id="{{id}}-type" class="form-control form-control-sm" data-qscn-field="type" data-qscn-format="choice">
+            <option value="normal">{{#str}}edgetype_normal, qtype_scenario{{/str}}</option>
+            <option value="milestone">{{#str}}edgetype_milestone, qtype_scenario{{/str}}</option>
+            <option value="harm">{{#str}}edgetype_harm, qtype_scenario{{/str}}</option>
+            <option value="fatal">{{#str}}edgetype_fatal, qtype_scenario{{/str}}</option>
+        </select>
+    </div>
+    <div class="mb-2">
+        <label for="{{id}}-penalty">{{#str}}fieldpenalty, qtype_scenario{{/str}}</label>
+        <input type="number" id="{{id}}-penalty" class="form-control form-control-sm" min="0" max="1" step="0.05" data-qscn-field="penalty" data-qscn-format="fraction">
+    </div>
+</div>
+{{#resources.0}}
+<fieldset class="mb-2">
+    <legend class="qscn-inspector-subheading">{{#str}}fieldcosts, qtype_scenario{{/str}}</legend>
+    <div class="qscn-inspector-pair">
+        {{#resources}}
+        <div>
+            <label for="{{id}}-cost-{{key}}">{{label}}</label>
+            <input type="number" id="{{id}}-cost-{{key}}" class="form-control form-control-sm" step="any" data-qscn-field="costs.{{key}}" data-qscn-format="number">
+        </div>
+        {{/resources}}
+    </div>
+</fieldset>
+{{/resources.0}}
+<div class="mb-2">
+    <label for="{{id}}-feedback">{{#str}}fieldfeedback, qtype_scenario{{/str}}</label>
+    <textarea id="{{id}}-feedback" class="form-control form-control-sm" rows="3" data-qscn-field="feedback" data-qscn-format="text"></textarea>
+</div>
+<details class="mb-2">
+    <summary>{{#str}}advancedaction, qtype_scenario{{/str}}</summary>
+    <div class="mb-2">
+        <label for="{{id}}-pattern">{{#str}}fieldpattern, qtype_scenario{{/str}}</label>
+        <input type="text" id="{{id}}-pattern" class="form-control form-control-sm" data-qscn-field="pattern" data-qscn-format="text" maxlength="255" aria-describedby="{{id}}-pattern-help">
+        <small id="{{id}}-pattern-help" class="form-text">{{#str}}fieldpattern_help, qtype_scenario{{/str}}</small>
+    </div>
+    <div class="mb-2">
+        <label for="{{id}}-effects">{{#str}}fieldeffects, qtype_scenario{{/str}}</label>
+        <textarea id="{{id}}-effects" class="form-control form-control-sm qscn-mono" rows="3" spellcheck="false" data-qscn-field="effects" data-qscn-format="json" aria-describedby="{{id}}-effects-help"></textarea>
+        <small id="{{id}}-effects-help" class="form-text">{{#str}}fieldeffects_help, qtype_scenario{{/str}}</small>
+    </div>
+    <div class="mb-2">
+        <label for="{{id}}-conditions">{{#str}}fieldconditions, qtype_scenario{{/str}}</label>
+        <textarea id="{{id}}-conditions" class="form-control form-control-sm qscn-mono" rows="3" spellcheck="false" data-qscn-field="conditions" data-qscn-format="json" aria-describedby="{{id}}-conditions-help"></textarea>
+        <small id="{{id}}-conditions-help" class="form-text">{{#str}}fieldconditions_help, qtype_scenario{{/str}}</small>
+    </div>
+</details>
+<button type="button" class="btn btn-outline-danger btn-sm" data-qscn-command="delete">{{#str}}deleteaction, qtype_scenario{{/str}}</button>
