@@ -24,8 +24,11 @@
  */
 
 use qtype_scenario\graph\definition_parser;
+use qtype_scenario\graph\graph_validator;
 use qtype_scenario\graph\starter;
 use qtype_scenario\graph\storage;
+use qtype_scenario\graph\template_library;
+use qtype_scenario\grading\trajectory_grader;
 use qtype_scenario\local\modes;
 
 /**
@@ -45,7 +48,17 @@ class qtype_scenario_edit_form extends question_edit_form {
         $mform->setExpanded('scenarioheader');
         $mform->addElement('select', 'scenariomode', get_string('scenariomode', 'qtype_scenario'), modes::scenario_menu());
         $mform->addHelpButton('scenariomode', 'scenariomode', 'qtype_scenario');
-        $mform->setDefault('scenariomode', $config->scenariomode ?? modes::DIAGNOSTIC);
+        $mform->setDefault(
+            'scenariomode',
+            $this->get_default_value('scenariomode', $config->scenariomode ?? modes::DIAGNOSTIC)
+        );
+
+        $mform->addGroup([
+            $mform->createElement('select', 'template', get_string('template', 'qtype_scenario'), template_library::menu()),
+            $mform->createElement('submit', 'loadtemplate', get_string('loadtemplate', 'qtype_scenario')),
+        ], 'templategroup', get_string('template', 'qtype_scenario'), ' ', false);
+        $mform->addHelpButton('templategroup', 'template', 'qtype_scenario');
+        $mform->registerNoSubmitButton('loadtemplate');
 
         $mform->addElement(
             'textarea',
@@ -56,6 +69,11 @@ class qtype_scenario_edit_form extends question_edit_form {
         $mform->setType('scenario', PARAM_RAW);
         $mform->addHelpButton('scenario', 'scenario', 'qtype_scenario');
         $mform->setDefault('scenario', starter::graph()->to_json());
+
+        $mform->addElement('static', 'graphcheck', get_string('graphcheck', 'qtype_scenario'), '');
+        $mform->addElement('advcheckbox', 'acceptwarnings', '', get_string('acceptwarnings', 'qtype_scenario'));
+        $mform->addElement('submit', 'checkscenario', get_string('checkscenario', 'qtype_scenario'));
+        $mform->registerNoSubmitButton('checkscenario');
 
         $mform->addElement(
             'filemanager',
@@ -79,7 +97,10 @@ class qtype_scenario_edit_form extends question_edit_form {
     private function add_backtracking_fields(MoodleQuickForm $mform, stdClass $config): void {
         $mform->addElement('select', 'backtrackmode', get_string('backtrackmode', 'qtype_scenario'), modes::backtrack_menu());
         $mform->addHelpButton('backtrackmode', 'backtrackmode', 'qtype_scenario');
-        $mform->setDefault('backtrackmode', $config->backtrackmode ?? modes::BACKTRACK_STRICT);
+        $mform->setDefault(
+            'backtrackmode',
+            $this->get_default_value('backtrackmode', $config->backtrackmode ?? modes::BACKTRACK_STRICT)
+        );
         $this->add_fraction($mform, 'backtrackpenalty', qtype_scenario::OPTION_FIELDS['backtrackpenalty']);
         $mform->hideIf('backtrackpenalty', 'backtrackmode', 'neq', modes::BACKTRACK_PENALIZED);
     }
@@ -97,7 +118,7 @@ class qtype_scenario_edit_form extends question_edit_form {
         $this->add_fraction($mform, 'repeatpenalty', qtype_scenario::OPTION_FIELDS['repeatpenalty']);
         $mform->addElement('selectyesno', 'fatalzero', get_string('fatalzero', 'qtype_scenario'));
         $mform->addHelpButton('fatalzero', 'fatalzero', 'qtype_scenario');
-        $mform->setDefault('fatalzero', 0);
+        $mform->setDefault('fatalzero', $this->get_default_value('fatalzero', 0));
     }
 
     /**
@@ -110,7 +131,7 @@ class qtype_scenario_edit_form extends question_edit_form {
     private function add_fraction(MoodleQuickForm $mform, string $name, float $default): void {
         $mform->addElement('float', $name, get_string($name, 'qtype_scenario'), ['size' => 5]);
         $mform->addHelpButton($name, $name, 'qtype_scenario');
-        $mform->setDefault($name, $default);
+        $mform->setDefault($name, $this->get_default_value($name, $default));
     }
 
     #[\Override]
@@ -141,11 +162,87 @@ class qtype_scenario_edit_form extends question_edit_form {
     }
 
     #[\Override]
+    public function definition_after_data() {
+        parent::definition_after_data();
+        $mform = $this->_form;
+        $template = $this->optional_param('template', '', PARAM_ALPHA);
+        if ($this->optional_param('loadtemplate', '', PARAM_RAW) !== '' && isset(template_library::MODES[$template])) {
+            $mform->getElement('scenario')->setValue(template_library::get($template)->to_json());
+            $mform->getElement('scenariomode')->setValue(template_library::MODES[$template]);
+        }
+
+        $values = [];
+        foreach (['scenario', 'scenariomode', ...self::grading_fields()] as $field) {
+            $value = $mform->getElementValue($field);
+            $values[$field] = is_array($value) ? reset($value) : $value;
+        }
+        $parser = new definition_parser((string)$values['scenario']);
+        $validator = self::validator($parser, $values);
+        if (!$validator?->get_warnings()) {
+            $mform->removeElement('acceptwarnings');
+        }
+        $mform->getElement('graphcheck')->setText($this->check_result($parser, $validator));
+    }
+
+    /**
+     * What the checks found, for the form.
+     *
+     * @param definition_parser $parser Parser of the current definition.
+     * @param graph_validator|null $validator Validator, null if the definition has errors.
+     * @return string HTML.
+     */
+    private function check_result(definition_parser $parser, ?graph_validator $validator): string {
+        $output = '';
+        $groups = [
+            'danger' => $parser->get_errors(),
+            'warning' => $validator?->get_warnings() ?? [],
+            'info' => $validator?->get_notices() ?? [],
+        ];
+        foreach ($groups as $style => $messages) {
+            if ($messages) {
+                $output .= html_writer::div(html_writer::alist($messages, ['class' => 'mb-0']), 'alert alert-' . $style);
+            }
+        }
+        return $output ?: html_writer::div(get_string('graphcheckok', 'qtype_scenario'), 'alert alert-success');
+    }
+
+    /**
+     * Validator for the values in the form.
+     *
+     * @param definition_parser $parser Parser of the definition.
+     * @param array $values Values of the form.
+     * @return graph_validator|null Null if the definition has errors.
+     */
+    private static function validator(definition_parser $parser, array $values): ?graph_validator {
+        $graph = $parser->get_graph();
+        if ($graph === null) {
+            return null;
+        }
+        $weights = [];
+        foreach (array_keys(qtype_scenario::DEFAULT_WEIGHTS) as $name) {
+            $weights[$name] = (float)unformat_float($values['weight' . $name] ?? 0);
+        }
+        $grader = new trajectory_grader($weights, (float)unformat_float($values['repeatpenalty'] ?? 0));
+        return new graph_validator($graph, (string)($values['scenariomode'] ?? modes::DIAGNOSTIC), $grader);
+    }
+
+    /**
+     * Fields that decide which grades are possible.
+     *
+     * @return string[]
+     */
+    private static function grading_fields(): array {
+        return ['weightoutcome', 'weightmilestones', 'weightefficiency', 'repeatpenalty'];
+    }
+
+    #[\Override]
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        $problems = (new definition_parser((string)$data['scenario']))->get_errors();
-        if ($problems) {
-            $errors['scenario'] = implode('<br>', $problems);
+        $parser = new definition_parser((string)$data['scenario']);
+        if ($parser->get_errors()) {
+            $errors['scenario'] = implode('<br>', $parser->get_errors());
+        } else if (empty($data['acceptwarnings']) && self::validator($parser, $data)->get_warnings()) {
+            $errors['acceptwarnings'] = get_string('erroracceptwarnings', 'qtype_scenario');
         }
 
         $sum = 0.0;
@@ -155,7 +252,7 @@ class qtype_scenario_edit_form extends question_edit_form {
         if (abs($sum - 1) > 0.001) {
             $errors['weightoutcome'] = get_string('errorweights', 'qtype_scenario');
         }
-        foreach (['weightoutcome', 'weightmilestones', 'weightefficiency', 'repeatpenalty', 'backtrackpenalty'] as $field) {
+        foreach ([...self::grading_fields(), 'backtrackpenalty'] as $field) {
             $value = $data[$field] ?? 0;
             if ($value === false || $value < 0 || $value > 1) {
                 $errors[$field] = get_string('errorrange', 'qtype_scenario');

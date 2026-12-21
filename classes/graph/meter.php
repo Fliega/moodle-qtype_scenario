@@ -45,6 +45,7 @@ final class meter {
      * @param string $kind One of the KIND constants.
      * @param float $limit Amount available.
      * @param float $optimal Amount an efficient solution needs.
+     * @param float $backtrackcost Amount used each time the student goes back with a penalty.
      */
     public function __construct(
         /** @var string Key, unique in the scenario. */
@@ -58,7 +59,9 @@ final class meter {
         /** @var float Amount available. */
         public readonly float $limit,
         /** @var float Amount an efficient solution needs. */
-        public readonly float $optimal
+        public readonly float $optimal,
+        /** @var float Amount used each time the student goes back with a penalty. */
+        public readonly float $backtrackcost = 0.0
     ) {
     }
 

@@ -144,13 +144,18 @@ final class definition_parser {
         if ($limit <= 0 || $optimal < 0 || $optimal > $limit) {
             $this->add_error('errorresourcelimit', $key);
         }
+        $backtrackcost = $this->number($row, 'backtrackcost', 0, $key);
+        if ($backtrackcost < 0) {
+            $this->add_error('errorbacktrackcost', $key);
+        }
         return new meter(
             $key,
             $this->label($row, 'label', $key),
             \core_text::substr(self::text($row['unit'] ?? ''), 0, 20),
             $this->choice($row, 'kind', meter::KINDS, meter::KIND_POOL, $key),
             $limit,
-            $optimal
+            $optimal,
+            $backtrackcost
         );
     }
 

@@ -2,6 +2,18 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.2.0
+
+- The editing form checks the design of a scenario: states and actions that nobody can reach, dead ends, loops without
+  a way out, loops in sequential decision trees, a reference solution that does not work or is not perfect, and
+  scenarios in which no path earns full marks. Problems must be confirmed before saving; "Check the scenario" shows
+  them without saving.
+- Four templates, one for each simulation mode, including one with case profiles.
+- Going back with a penalty can also use up resources (`backtrackcost` of a resource), as an alternative to the score
+  penalty.
+- New questions start with the settings of the last new question when the site remembers question defaults.
+- Events for actions taken, actions taken back and simulations that ended, for the step service of the next version.
+
 ## 0.1.0
 
 - New question type for branching simulations with states, actions, resources, state variables and conditions.

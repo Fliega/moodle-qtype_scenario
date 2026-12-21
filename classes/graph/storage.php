@@ -128,7 +128,8 @@ final class storage {
             $row['unit'],
             $row['kind'],
             (float)$row['limit'],
-            (float)$row['optimal']
+            (float)$row['optimal'],
+            (float)($row['backtrackcost'] ?? 0)
         ), self::decode($options->resourceconfig));
         return new graph($nodes, $edges, $resources, self::decode($options->profiles), self::decode($options->optimalpath));
     }

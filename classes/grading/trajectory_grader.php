@@ -39,9 +39,9 @@ final class trajectory_grader {
      */
     public function __construct(
         /** @var array Weights with the keys outcome, milestones and efficiency. */
-        private readonly array $weights,
+        public readonly array $weights,
         /** @var float Penalty each time an action is repeated. */
-        private readonly float $repeatpenalty = 0.0,
+        public readonly float $repeatpenalty = 0.0,
         /** @var float Penalty each time the student goes back. */
         private readonly float $backtrackpenalty = 0.0,
         /** @var bool Whether a catastrophic action sets the grade to 0. */

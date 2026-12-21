@@ -36,7 +36,7 @@ final class step {
      * @param edge $edge Action taken.
      * @param node $node State reached.
      * @param array $vars State variables after the action.
-     * @param float[] $spent Amount used per resource after the action.
+     * @param float[] $spent Amount used per resource after the action, without the cost of going back.
      * @param string $text Text typed by the student, if any.
      */
     public function __construct(
@@ -46,7 +46,7 @@ final class step {
         public readonly node $node,
         /** @var array<string, int|float|string> State variables after the action. */
         public readonly array $vars,
-        /** @var array<string, float> Amount used per resource after the action. */
+        /** @var array<string, float> Amount used per resource after the action, without going back. */
         public readonly array $spent,
         /** @var string Text typed by the student, if any. */
         public readonly string $text = ''

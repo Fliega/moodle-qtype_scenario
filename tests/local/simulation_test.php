@@ -116,6 +116,36 @@ final class simulation_test extends \advanced_testcase {
         $this->assertSame(1, $simulation->get_undo_count());
     }
 
+    public function test_going_back_uses_up_resources(): void {
+        $data = json_decode(starter::graph()->to_json(), true);
+        $data['resources'][0]['backtrackcost'] = 15;
+        $graph = (new \qtype_scenario\graph\definition_parser(json_encode($data)))->get_graph();
+        foreach ([modes::BACKTRACK_PENALIZED => 25.0, modes::BACKTRACK_FREE => 10.0] as $mode => $expected) {
+            $simulation = new simulation($graph, modes::RESOURCE, $mode);
+            $simulation->take('readlogs');
+            $simulation->undo();
+            $simulation->take('readlogs');
+            $this->assertSame(['time' => $expected], $simulation->get_spent());
+            $steps = $simulation->get_steps();
+            $this->assertSame(['time' => 10.0], end($steps)->spent);
+        }
+        // In a resource-constrained scenario, going back can use up the rest.
+        $simulation = new simulation($graph, modes::RESOURCE, modes::BACKTRACK_PENALIZED);
+        for ($i = 0; $i < 4; $i++) {
+            $simulation->take('readlogs');
+            $simulation->undo();
+        }
+        $this->assertSame(simulation::STATUS_EXHAUSTED, $simulation->get_status());
+    }
+
+    public function test_sample_text_triggers_the_action(): void {
+        foreach (['sorry * late', '*', '|thanks', 'why?|no.*', '*thank*'] as $pattern) {
+            $edge = new edge('a', 'b', 'c', 'Say', pattern: $pattern);
+            $this->assertTrue($edge->matches_text($edge->sample_text()), $pattern);
+        }
+        $this->assertSame('', (new edge('a', 'b', 'c', 'Go'))->sample_text());
+    }
+
     public function test_going_back_after_the_end(): void {
         foreach ([modes::BACKTRACK_FREE => true, modes::BACKTRACK_PENALIZED => false] as $mode => $expected) {
             $simulation = new simulation(starter::graph(), modes::DIAGNOSTIC, $mode);

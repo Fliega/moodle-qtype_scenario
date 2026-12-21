@@ -185,14 +185,7 @@ class qtype_scenario_question extends question_graded_automatically {
      */
     public function get_optimal_simulation(): ?simulation {
         $simulation = new simulation($this->graph, $this->scenariomode, $this->backtrackmode);
-        foreach ($this->graph->optimalpath as $key) {
-            // The first alternative of a typed action stands for what a student would write.
-            $text = trim(str_replace('*', '', explode('|', $this->graph->edges[$key]->pattern)[0])) ?: '-';
-            if (!$simulation->take($key, $text)) {
-                return null;
-            }
-        }
-        return $simulation->get_status() === simulation::STATUS_CONCLUDED ? $simulation : null;
+        return $simulation->take_reference() ? $simulation : null;
     }
 
     /**

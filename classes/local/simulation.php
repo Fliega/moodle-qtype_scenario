@@ -113,7 +113,7 @@ final class simulation {
             return false;
         }
 
-        $spent = $this->get_spent();
+        $spent = $this->get_path_spent();
         foreach ($edge->costs as $resource => $cost) {
             $spent[$resource] = max(0.0, $spent[$resource] + $cost);
         }
@@ -144,7 +144,21 @@ final class simulation {
     }
 
     /**
-     * Take back the last action.
+     * Take the actions of the reference solution.
+     *
+     * @return bool Whether all of them were possible and led to an ending.
+     */
+    public function take_reference(): bool {
+        foreach ($this->graph->optimalpath as $key) {
+            if (!$this->take($key, $this->graph->edges[$key]->sample_text())) {
+                return false;
+            }
+        }
+        return $this->get_status() === self::STATUS_CONCLUDED;
+    }
+
+    /**
+     * Take back the last action. The action no longer counts, but going back with a penalty can use up resources.
      *
      * @return bool False if going back is not allowed now.
      */
@@ -233,12 +247,18 @@ final class simulation {
     }
 
     /**
-     * Amount used per resource.
+     * Amount used per resource by the actions that count and by going back.
      *
      * @return array<string, float>
      */
     public function get_spent(): array {
-        return $this->steps ? end($this->steps)->spent : array_map(static fn(): float => 0.0, $this->graph->resources);
+        $spent = $this->get_path_spent();
+        if ($this->backtrackmode === modes::BACKTRACK_PENALIZED) {
+            foreach ($this->graph->resources as $key => $resource) {
+                $spent[$key] += $this->undos * $resource->backtrackcost;
+            }
+        }
+        return $spent;
     }
 
     /**
@@ -257,6 +277,15 @@ final class simulation {
      */
     public function get_log(): string {
         return json_encode($this->log, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Amount used per resource by the actions that count.
+     *
+     * @return array<string, float>
+     */
+    private function get_path_spent(): array {
+        return $this->steps ? end($this->steps)->spent : array_map(static fn(): float => 0.0, $this->graph->resources);
     }
 
     /**

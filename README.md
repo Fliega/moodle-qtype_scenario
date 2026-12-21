@@ -8,7 +8,7 @@
 A Moodle question type for branching simulations. Students work through a case step by step: each decision reveals new
 evidence, uses up time or money and leads to its own consequences. The path is graded on the server.
 
-> Status: **alpha, under construction.** The question type installs, saves scenarios and grades paths. Students cannot
+> Status: **alpha, under construction.** The question type installs, saves and checks scenarios and grades paths. Students cannot
 > take actions in the browser yet, and course backups do not include the scenario. Do not use it in courses.
 
 ## What it does
@@ -35,11 +35,17 @@ grade to 0.
 
 ## Scenario definition
 
-The scenario is edited as JSON. New questions start with a small working example.
+The scenario is edited as JSON. New questions start with a small working example, and four templates (one for each
+simulation mode) can replace it.
+
+Before saving, the form checks the design and lists what it finds: states and actions nobody can reach, dead ends, loops
+without a way out, loops in sequential decision trees, a reference solution that does not work or is not perfect, and
+scenarios in which no path earns full marks. Problems must be confirmed before the question is saved. Very large
+scenarios may be too large to check for full marks; a reference solution is then checked instead.
 
 | List | Fields |
 | --- | --- |
-| `resources` | `key`, `label`, `unit`, `kind` (`pool` or `counter`), `limit`, `optimal` |
+| `resources` | `key`, `label`, `unit`, `kind` (`pool` or `counter`), `limit`, `optimal`, `backtrackcost` (used each time the student goes back with a penalty) |
 | `profiles` | `name`, `values`; use a value in any text as `{{name}}` |
 | `nodes` | `key`, `type` (`start`, `decision`, `end_good`, `end_partial`, `end_fail`), `title`, `content`, `outcome`, `x`, `y` |
 | `edges` | `key`, `from`, `to`, `label`, `type` (`normal`, `milestone`, `harm`, `fatal`), `costs`, `effects` (`set`, `add`), `conditions` (`var`, `op`, `value`), `penalty`, `feedback`, `pattern` |
@@ -65,7 +71,8 @@ overview*.
 ## Capabilities, services and privacy
 
 The plugin adds no capabilities and no web services, and it contacts no other server. Attempts are stored by the question
-engine, which also exports and deletes them for privacy requests.
+engine, which also exports and deletes them for privacy requests. When the site remembers question defaults, the settings
+of the last new scenario question are kept as user preferences, which the privacy provider exports.
 
 ## Limitations
 
@@ -74,7 +81,6 @@ engine, which also exports and deletes them for privacy requests.
 
 ## Roadmap
 
-- Checks for unreachable states, endless loops and scenarios that cannot be solved
 - Course backup and restore
 - Step by step play with evidence log and resource meters
 - Visual scenario editor

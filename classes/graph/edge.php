@@ -136,6 +136,38 @@ final class edge {
     }
 
     /**
+     * Whether the conditions can hold at some point. A variable that no action changes always counts as 0.
+     *
+     * @param array $changed Names of the variables that actions change, as array keys.
+     * @return bool False if the action can never be taken.
+     */
+    public function is_possible(array $changed): bool {
+        foreach ($this->conditions as $condition) {
+            if (!isset($changed[$condition['var']]) && !self::compare(0, $condition['op'], $condition['value'])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A text that triggers the action, standing for what a student would write.
+     *
+     * @return string Empty for an ordinary choice.
+     */
+    public function sample_text(): string {
+        foreach (explode('|', $this->pattern) as $alternative) {
+            foreach (['', '...'] as $filler) {
+                $text = trim(str_replace('*', $filler, $alternative));
+                if ($this->matches_text($text)) {
+                    return $text;
+                }
+            }
+        }
+        return '';
+    }
+
+    /**
      * Apply the state changes of the action.
      *
      * @param array $vars State variables.

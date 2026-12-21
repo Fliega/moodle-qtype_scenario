@@ -42,9 +42,10 @@ final class edit_scenario_form_test extends \advanced_testcase {
     /**
      * The form filled with a saved question.
      *
+     * @param array $submitted Values posted to the form, if any.
      * @return \qtype_scenario_edit_form
      */
-    private function form(): \qtype_scenario_edit_form {
+    private function form(array $submitted = []): \qtype_scenario_edit_form {
         global $PAGE;
         $this->resetAfterTest();
         $this->setAdminUser();
@@ -61,9 +62,70 @@ final class edit_scenario_form_test extends \advanced_testcase {
         $question->beingcopied = false;
         $question->formoptions = (object)['canedit' => true, 'canmove' => true, 'cansaveasnew' => true, 'repeatelements' => true];
         $contexts = new \core_question\local\bank\question_edit_contexts(\context::instance_by_id((int)$category->contextid));
+        if ($submitted) {
+            \qtype_scenario_edit_form::mock_submit($submitted);
+        }
         $form = new \qtype_scenario_edit_form(new \moodle_url('/'), $question, $category, $contexts);
         $form->set_data($question);
         return $form;
+    }
+
+    public function test_template_replaces_the_scenario(): void {
+        $html = $this->form([
+            'template' => 'complaint',
+            'loadtemplate' => 'x',
+            'scenario' => '{}',
+            'scenariomode' => 'diagnostic',
+        ])->render();
+        $this->assertStringContainsString(get_string('template_complaint_start', 'qtype_scenario'), $html);
+        $this->assertMatchesRegularExpression('/<option value="dialogue"\s+selected/', $html);
+        $this->assertStringContainsString(get_string('graphcheckok', 'qtype_scenario'), $html);
+    }
+
+    public function test_check_result_is_shown(): void {
+        $data = json_decode(starter::graph()->to_json(), true);
+        $data['nodes'][] = ['key' => 'island', 'type' => 'decision', 'title' => 'Island'];
+        $html = $this->form(['checkscenario' => 'x', 'scenario' => json_encode($data)])->render();
+        $this->assertStringContainsString(get_string('warningorphan', 'qtype_scenario', '"island"'), $html);
+        $this->assertStringContainsString('name="acceptwarnings"', $html);
+
+        $html = $this->form(['checkscenario' => 'x', 'scenario' => '[]'])->render();
+        $this->assertStringContainsString(get_string('errorstartnode', 'qtype_scenario'), $html);
+        $this->assertStringNotContainsString('name="acceptwarnings"', $html);
+    }
+
+    public function test_remembered_defaults(): void {
+        global $CFG, $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $CFG->questiondefaultssave = 1;
+        $qtype = new \qtype_scenario();
+        $qtype->save_defaults_for_new_questions((object)[
+            'defaultmark' => 2,
+            'scenariomode' => 'workflow',
+            'weightoutcome' => 0.7,
+            'fatalzero' => 1,
+        ]);
+        $this->assertSame('workflow', get_user_preferences('qtype_scenario_scenariomode'));
+
+        $PAGE->set_url('/');
+        $category = $this->getDataGenerator()->get_plugin_generator('core_question')->create_question_category();
+        $question = (object)[
+            'qtype' => 'scenario',
+            'createdby' => get_admin()->id,
+            'category' => $category->id,
+            'contextid' => $category->contextid,
+            'formoptions' => (object)[
+                'canedit' => true,
+                'canmove' => true,
+                'cansaveasnew' => false,
+                'repeatelements' => true,
+            ],
+        ];
+        $contexts = new \core_question\local\bank\question_edit_contexts(\context::instance_by_id((int)$category->contextid));
+        $html = (new \qtype_scenario_edit_form(new \moodle_url('/'), $question, $category, $contexts))->render();
+        $this->assertMatchesRegularExpression('/<option value="workflow"\s+selected/', $html);
+        $this->assertMatchesRegularExpression('/name="weightoutcome"[^>]*value="0\.7"/s', $html);
     }
 
     public function test_shows_saved_values(): void {
@@ -88,7 +150,15 @@ final class edit_scenario_form_test extends \advanced_testcase {
             'repeatpenalty' => 0,
             'backtrackpenalty' => 0.1,
         ];
-        $fields = ['scenario', 'weightoutcome', 'weightmilestones', 'weightefficiency', 'repeatpenalty', 'backtrackpenalty'];
+        $fields = [
+            'scenario',
+            'acceptwarnings',
+            'weightoutcome',
+            'weightmilestones',
+            'weightefficiency',
+            'repeatpenalty',
+            'backtrackpenalty',
+        ];
         $check = static fn(array $changes): array => array_values(
             array_intersect($fields, array_keys($form->validation($changes + $data, [])))
         );
@@ -97,5 +167,11 @@ final class edit_scenario_form_test extends \advanced_testcase {
         $this->assertSame(['weightoutcome'], $check(['weightoutcome' => 0.4]));
         $this->assertSame(['repeatpenalty'], $check(['repeatpenalty' => 2]));
         $this->assertSame(['backtrackpenalty'], $check(['backtrackpenalty' => false]));
+
+        // Problems in the design must be confirmed.
+        $definition = json_decode(starter::graph()->to_json(), true);
+        $definition['optimalpath'] = ['readlogs'];
+        $this->assertSame(['acceptwarnings'], $check(['scenario' => json_encode($definition)]));
+        $this->assertSame([], $check(['scenario' => json_encode($definition), 'acceptwarnings' => 1]));
     }
 }

@@ -72,6 +72,20 @@ class qtype_scenario extends question_type {
     }
 
     #[\Override]
+    public function save_defaults_for_new_questions(stdClass $fromform): void {
+        parent::save_defaults_for_new_questions($fromform);
+        $fields = array_keys(self::OPTION_FIELDS);
+        foreach (array_keys(self::DEFAULT_WEIGHTS) as $name) {
+            $fields[] = 'weight' . $name;
+        }
+        foreach ($fields as $field) {
+            if (isset($fromform->$field)) {
+                $this->set_default_value($field, (string)$fromform->$field);
+            }
+        }
+    }
+
+    #[\Override]
     public function save_question_options($question) {
         global $DB;
         $parser = new definition_parser((string)$question->scenario);
