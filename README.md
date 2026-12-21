@@ -1,0 +1,85 @@
+# Scenario (qtype_scenario)
+
+![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
+![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777bb4)
+![License GPL v3 or later](https://img.shields.io/badge/license-GPL%20v3%2B-blue)
+[![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_scenario/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_scenario/actions/workflows/ci.yml)
+
+A Moodle question type for branching simulations. Students work through a case step by step: each decision reveals new
+evidence, uses up time or money and leads to its own consequences. The path is graded on the server.
+
+> Status: **alpha, under construction.** The question type installs, saves scenarios and grades paths. Students cannot
+> take actions in the browser yet, and course backups do not include the scenario. Do not use it in courses.
+
+## What it does
+
+- **Four simulation modes:** investigation (hub and spoke), sequential decision tree, limited resources, and dialogue
+  with chosen and typed answers.
+- **No spoilers:** the browser only receives the states a student has reached. Media files of other states stay locked.
+- **Going back:** not allowed, allowed with a penalty, or free for practice.
+- **Case profiles:** each attempt can get its own values, such as symptoms or error codes, in the same scenario.
+
+## Grading
+
+The grade is the weighted sum of three scores, minus penalties, from 0 to 1. The weights add up to 1.
+
+| Score | Meaning |
+| --- | --- |
+| Outcome | Score of the ending reached; 0 without an ending or after a catastrophic action |
+| Critical actions | Share of the critical actions taken |
+| Efficiency | 1 up to the optimal amount of a resource, falling to 0 at its limit; mean over all resources; 0 if the outcome is 0 |
+
+Penalties come from single actions, from repeating actions and from going back. If a scenario has no critical actions or
+no resources, the other weights are scaled up. A catastrophic action always ends the simulation and can also set the
+grade to 0.
+
+## Scenario definition
+
+The scenario is edited as JSON. New questions start with a small working example.
+
+| List | Fields |
+| --- | --- |
+| `resources` | `key`, `label`, `unit`, `kind` (`pool` or `counter`), `limit`, `optimal` |
+| `profiles` | `name`, `values`; use a value in any text as `{{name}}` |
+| `nodes` | `key`, `type` (`start`, `decision`, `end_good`, `end_partial`, `end_fail`), `title`, `content`, `outcome`, `x`, `y` |
+| `edges` | `key`, `from`, `to`, `label`, `type` (`normal`, `milestone`, `harm`, `fatal`), `costs`, `effects` (`set`, `add`), `conditions` (`var`, `op`, `value`), `penalty`, `feedback`, `pattern` |
+| `optimalpath` | Keys of the actions of the reference solution |
+
+An action with a `pattern` is triggered by typing: `|` separates alternatives and `*` stands for any text.
+
+## Requirements
+
+- Moodle 4.5 LTS to 5.3
+- PHP 8.1 or later (as required by your Moodle version)
+
+## Installation
+
+1. Copy the plugin to `question/type/scenario` in your Moodle code (Moodle 5.1 and later:
+   `public/question/type/scenario`).
+2. Visit *Site administration > Notifications* to finish the installation.
+3. Optionally set the defaults for new questions under *Site administration > Plugins > Question types > Scenario*.
+
+To uninstall, delete all scenario questions, then uninstall the plugin under *Site administration > Plugins > Plugins
+overview*.
+
+## Capabilities, services and privacy
+
+The plugin adds no capabilities and no web services, and it contacts no other server. Attempts are stored by the question
+engine, which also exports and deletes them for privacy requests.
+
+## Limitations
+
+- Attempts always use deferred feedback, whatever behaviour the quiz sets.
+- Files are matched by name, so give each media file of a question its own name.
+
+## Roadmap
+
+- Checks for unreachable states, endless loops and scenarios that cannot be solved
+- Course backup and restore
+- Step by step play with evidence log and resource meters
+- Visual scenario editor
+- Review with path replay and comparison with the reference solution
+
+## License
+
+GNU GPL v3 or later. Copyright 2026 [Fliega](https://github.com/Fliega). Use at your own risk.

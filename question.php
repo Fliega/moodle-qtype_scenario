@@ -1,0 +1,273 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Definition class of scenario questions.
+ *
+ * @package    qtype_scenario
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+use qtype_scenario\graph\graph;
+use qtype_scenario\grading\result;
+use qtype_scenario\grading\trajectory_grader;
+use qtype_scenario\local\modes;
+use qtype_scenario\local\simulation;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/type/questionbase.php');
+
+/**
+ * A scenario question in use.
+ *
+ * The response is one variable, path: the log of the student's actions. Only the server writes it. It is not in the
+ * expected data, so a form post cannot contain it, and it is replayed through the state machine whenever it is read.
+ *
+ * @package    qtype_scenario
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class qtype_scenario_question extends question_graded_automatically {
+    /** @var graph Scenario. */
+    public graph $graph;
+
+    /** @var string Simulation mode. */
+    public string $scenariomode = modes::DIAGNOSTIC;
+
+    /** @var string Backtracking mode. */
+    public string $backtrackmode = modes::BACKTRACK_STRICT;
+
+    /** @var float Penalty each time the student goes back. */
+    public float $backtrackpenalty = 0.0;
+
+    /** @var float Penalty each time an action is repeated. */
+    public float $repeatpenalty = 0.0;
+
+    /** @var bool Whether a catastrophic action sets the grade to 0. */
+    public bool $fatalzero = false;
+
+    /** @var array Grading weights with the keys outcome, milestones and efficiency. */
+    public array $weights = [];
+
+    /** @var array<string, string> Placeholder values of the case profile of this attempt. */
+    protected array $profile = [];
+
+    #[\Override]
+    public function make_behaviour(question_attempt $qa, $preferredbehaviour) {
+        // Other behaviours read the response from the posted form or add steps without a path.
+        return question_engine::make_behaviour('deferredfeedback', $qa, 'deferredfeedback');
+    }
+
+    #[\Override]
+    public function get_num_variants() {
+        return max(1, count($this->graph->profiles));
+    }
+
+    #[\Override]
+    public function start_attempt(question_attempt_step $step, $variant) {
+        $this->profile = $this->graph->profiles[$variant - 1]['values'] ?? [];
+        $step->set_qt_var('_profile', json_encode($this->profile, JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT));
+    }
+
+    #[\Override]
+    public function apply_attempt_state(question_attempt_step $step) {
+        $profile = json_decode((string)$step->get_qt_var('_profile'), true);
+        $this->profile = is_array($profile) ? $profile : [];
+    }
+
+    #[\Override]
+    public function get_expected_data() {
+        return [];
+    }
+
+    #[\Override]
+    public function get_correct_response() {
+        $simulation = $this->get_optimal_simulation();
+        return $simulation === null ? null : ['path' => $simulation->get_log()];
+    }
+
+    #[\Override]
+    public function is_gradable_response(array $response) {
+        return (bool)$this->get_simulation($response)->get_steps();
+    }
+
+    #[\Override]
+    public function is_complete_response(array $response) {
+        return $this->get_simulation($response)->get_status() !== simulation::STATUS_RUNNING;
+    }
+
+    #[\Override]
+    public function is_same_response(array $prevresponse, array $newresponse) {
+        // Saving the quiz page sends no path. That must not count as a new, empty response.
+        return !array_key_exists('path', $newresponse)
+            || question_utils::arrays_same_at_key($prevresponse, $newresponse, 'path');
+    }
+
+    #[\Override]
+    public function get_validation_error(array $response) {
+        return $this->is_complete_response($response) ? '' : get_string('pleasefinish', 'qtype_scenario');
+    }
+
+    #[\Override]
+    public function summarise_response(array $response) {
+        $simulation = $this->get_simulation($response);
+        $labels = [];
+        foreach ($simulation->get_steps() as $step) {
+            $label = $this->fill_in($step->edge->label);
+            $labels[] = $step->text === '' ? $label : $label . ' "' . $step->text . '"';
+        }
+        if (!$labels) {
+            return null;
+        }
+        return implode(' > ', $labels) . ' [' . $this->fill_in($simulation->get_node()->title) . ']';
+    }
+
+    #[\Override]
+    public function classify_response(array $response) {
+        $simulation = $this->get_simulation($response);
+        if ($simulation->get_status() !== simulation::STATUS_CONCLUDED) {
+            return [$this->id => question_classified_response::no_response()];
+        }
+        $node = $simulation->get_node();
+        return [$this->id => new question_classified_response($node->key, $node->title, $node->outcome)];
+    }
+
+    #[\Override]
+    public function grade_response(array $response) {
+        $fraction = $this->grade_details($response)->fraction;
+        return [$fraction, question_state::graded_state_for_fraction($fraction)];
+    }
+
+    #[\Override]
+    public function check_file_access($qa, $options, $component, $filearea, $args, $forcedownload) {
+        if ($component !== 'qtype_scenario') {
+            return parent::check_file_access($qa, $options, $component, $filearea, $args, $forcedownload);
+        }
+        return $filearea === 'casemedia'
+            && count($args) === 2
+            && (int)$args[0] === (int)$this->id
+            && $this->is_file_unlocked($qa, $options, $args[1]);
+    }
+
+    /**
+     * The simulation in the state a response describes.
+     *
+     * @param array $response Response.
+     * @return simulation
+     */
+    public function get_simulation(array $response): simulation {
+        $simulation = new simulation($this->graph, $this->scenariomode, $this->backtrackmode);
+        return $simulation->replay($response['path'] ?? null);
+    }
+
+    /**
+     * The simulation after the teacher's reference solution.
+     *
+     * @return simulation|null Null if there is no reference solution or it does not reach an ending.
+     */
+    public function get_optimal_simulation(): ?simulation {
+        $simulation = new simulation($this->graph, $this->scenariomode, $this->backtrackmode);
+        foreach ($this->graph->optimalpath as $key) {
+            // The first alternative of a typed action stands for what a student would write.
+            $text = trim(str_replace('*', '', explode('|', $this->graph->edges[$key]->pattern)[0])) ?: '-';
+            if (!$simulation->take($key, $text)) {
+                return null;
+            }
+        }
+        return $simulation->get_status() === simulation::STATUS_CONCLUDED ? $simulation : null;
+    }
+
+    /**
+     * Grade of a response with all components.
+     *
+     * @param array $response Response.
+     * @return result
+     */
+    public function grade_details(array $response): result {
+        $grader = new trajectory_grader(
+            $this->weights,
+            $this->repeatpenalty,
+            $this->backtrackmode === modes::BACKTRACK_PENALIZED ? $this->backtrackpenalty : 0.0,
+            $this->fatalzero
+        );
+        return $grader->grade($this->get_simulation($response));
+    }
+
+    /**
+     * Fill in the values of the case profile in plain text.
+     *
+     * @param string $text Text with placeholders such as {{pulse}}.
+     * @return string
+     */
+    public function fill_in(string $text): string {
+        return $this->replace_placeholders($text, $this->profile);
+    }
+
+    /**
+     * Fill in the values of the case profile in HTML.
+     *
+     * @param string $html HTML with placeholders such as {{pulse}}.
+     * @return string
+     */
+    public function fill_in_html(string $html): string {
+        return $this->replace_placeholders($html, array_map(static fn($value): string => s($value), $this->profile));
+    }
+
+    /**
+     * Replace placeholders.
+     *
+     * @param string $text Text.
+     * @param string[] $values Values by placeholder name.
+     * @return string
+     */
+    private function replace_placeholders(string $text, array $values): string {
+        $pairs = [];
+        foreach ($values as $name => $value) {
+            $pairs['{{' . $name . '}}'] = $value;
+        }
+        return $pairs ? strtr($text, $pairs) : $text;
+    }
+
+    /**
+     * Whether a media file belongs to something the student has already seen.
+     *
+     * @param question_attempt $qa Question attempt.
+     * @param question_display_options $options Display options.
+     * @param string $filename File name.
+     * @return bool
+     */
+    private function is_file_unlocked(question_attempt $qa, question_display_options $options, string $filename): bool {
+        $seen = [$this->get_simulation(['path' => $qa->get_last_qt_var('path')])];
+        if ($options->rightanswer && $qa->get_state()->is_finished()) {
+            $seen[] = $this->get_optimal_simulation();
+        }
+        $html = $this->graph->start->content;
+        foreach (array_filter($seen) as $simulation) {
+            foreach ($simulation->get_steps() as $step) {
+                $html .= ' ' . $step->edge->feedback . ' ' . $step->node->content;
+            }
+        }
+        $html = $this->fill_in_html($html);
+        preg_match_all('~@@PLUGINFILE@@/([^"\'<>\s?#]+)~', $html, $matches);
+        $names = array_map(static fn(string $name): string => rawurldecode(html_entity_decode($name)), $matches[1]);
+        return in_array($filename, $names, true);
+    }
+}

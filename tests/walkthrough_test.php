@@ -1,0 +1,189 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace qtype_scenario;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use qtype_scenario\graph\starter;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/type/scenario/question.php');
+require_once($CFG->dirroot . '/question/type/scenario/renderer.php');
+
+#[CoversClass(\qtype_scenario_question::class)]
+#[CoversClass(\qtype_scenario_renderer::class)]
+/**
+ * Tests that run whole attempts through the question engine.
+ *
+ * @package    qtype_scenario
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_scenario_question
+ * @covers     \qtype_scenario_renderer
+ */
+final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
+    /**
+     * Start an attempt.
+     *
+     * @param array $scenario Parts of the starter scenario to replace.
+     * @param int $variant Variant.
+     * @return \qtype_scenario_question
+     */
+    private function start(array $scenario = [], int $variant = 1): \qtype_scenario_question {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $definition = array_replace_recursive(json_decode(starter::graph()->to_json(), true), $scenario);
+        $record = $generator->create_question('scenario', 'server', [
+            'category' => $category->id,
+            'scenario' => json_encode($definition),
+        ]);
+        $question = \question_bank::load_question($record->id);
+        // The preferred behaviour is replaced by deferred feedback.
+        $this->start_attempt_at_question($question, 'immediatefeedback', 10, $variant);
+        return $question;
+    }
+
+    /**
+     * Take actions on the server.
+     *
+     * @param string[] $keys Actions.
+     */
+    private function act(array $keys): void {
+        $question = $this->quba->get_question($this->slot);
+        $path = $this->quba->get_question_attempt($this->slot)->get_last_qt_var('path');
+        $simulation = $question->get_simulation(['path' => $path]);
+        foreach ($keys as $key) {
+            $this->assertTrue($simulation->take($key));
+            $this->quba->process_action($this->slot, ['path' => $simulation->get_log()]);
+        }
+    }
+
+    public function test_attempt_from_start_to_regrade(): void {
+        $this->start();
+        $this->assertSame('deferredfeedback', $this->quba->get_question_attempt($this->slot)->get_behaviour_name());
+        $this->check_current_state(\question_state::$todo);
+
+        $this->act(['readlogs']);
+        $this->check_current_state(\question_state::$invalid);
+
+        // Saving the quiz page sends no path and must not lose the progress.
+        $this->process_submission([]);
+        $this->act(['rotate']);
+        $this->check_current_state(\question_state::$complete);
+        $this->process_submission([]);
+
+        $this->finish();
+        $this->check_current_state(\question_state::$gradedright);
+        $this->check_current_mark(10);
+        $this->assertStringContainsString(
+            get_string('starter_fixed', 'qtype_scenario'),
+            $this->quba->get_response_summary($this->slot)
+        );
+
+        $this->quba->regrade_all_questions(true);
+        $this->check_current_mark(10);
+    }
+
+    public function test_unfinished_and_unanswered(): void {
+        $this->start();
+        $this->act(['readlogs']);
+        $this->finish();
+        // Only the critical action counts.
+        $this->check_current_mark(3);
+
+        $this->start();
+        $this->finish();
+        $this->check_current_state(\question_state::$gaveup);
+    }
+
+    public function test_posted_path_is_ignored(): void {
+        $this->start();
+        $prefix = $this->quba->get_field_prefix($this->slot);
+        $this->quba->process_all_actions(time(), [
+            'slots' => $this->slot,
+            $prefix . ':sequencecheck' => $this->quba->get_question_attempt($this->slot)->get_sequence_check_count(),
+            $prefix . 'path' => '[{"e":"readlogs"},{"e":"rotate"}]',
+        ]);
+        $this->assertNull($this->quba->get_question_attempt($this->slot)->get_last_qt_var('path'));
+    }
+
+    public function test_correct_response_gets_full_marks(): void {
+        $question = $this->start();
+        $this->quba->process_action($this->slot, $question->get_correct_response());
+        $this->finish();
+        $this->check_current_mark(10);
+    }
+
+    public function test_states_not_reached_are_not_sent(): void {
+        $this->start();
+        $this->render();
+        $this->assertStringContainsString(get_string('starter_start', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringNotContainsString(get_string('starter_logs', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringNotContainsString(get_string('starter_wipe', 'qtype_scenario'), $this->currentoutput);
+        $this->act(['readlogs']);
+        $this->render();
+        $this->assertStringContainsString(get_string('starter_logs', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringNotContainsString(get_string('starter_fixed', 'qtype_scenario') . '<', $this->currentoutput);
+    }
+
+    public function test_case_profiles(): void {
+        $scenario = [
+            'profiles' => [
+                ['name' => 'A', 'values' => ['size' => '200 GB']],
+                ['name' => 'B', 'values' => ['size' => '<9 TB']],
+            ],
+            'nodes' => [['content' => '<p>Size: {{size}}</p>']],
+        ];
+        $question = $this->start($scenario, 2);
+        $this->assertSame(2, $question->get_num_variants());
+        $this->render();
+        $this->assertStringContainsString('Size: &lt;9 TB', $this->currentoutput);
+        $this->assertStringNotContainsString('200 GB', $this->currentoutput);
+    }
+
+    public function test_media_unlocks_with_the_state(): void {
+        $question = $this->start(['nodes' => [
+            0 => ['content' => '<img src="@@PLUGINFILE@@/first%20look.png" alt="">'],
+            1 => ['content' => '<img src="@@PLUGINFILE@@/log.png" alt="">'],
+            2 => ['content' => '<img src="@@PLUGINFILE@@/fixed.png" alt="">'],
+        ]]);
+        $options = new \question_display_options();
+        $options->rightanswer = \question_display_options::HIDDEN;
+        $access = fn(string $file): bool => $this->quba->get_question_attempt($this->slot)->check_file_access(
+            $options,
+            'qtype_scenario',
+            'casemedia',
+            [$question->id, $file],
+            false
+        );
+        $this->assertTrue($access('first look.png'));
+        $this->assertFalse($access('log.png'));
+        $this->act(['readlogs']);
+        $this->assertTrue($access('log.png'));
+        $this->finish();
+        $this->assertFalse($access('fixed.png'));
+        $options->rightanswer = \question_display_options::VISIBLE;
+        $this->assertTrue($access('fixed.png'));
+    }
+}

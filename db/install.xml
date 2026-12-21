@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/scenario/db" VERSION="20261221" COMMENT="XMLDB file for the scenario question type"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_scenario_options" COMMENT="Settings of each scenario question.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="scenariomode" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="diagnostic" SEQUENCE="false" COMMENT="diagnostic, workflow, resource or dialogue"/>
+        <FIELD NAME="backtrackmode" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="strict" SEQUENCE="false" COMMENT="strict, penalized or free"/>
+        <FIELD NAME="backtrackpenalty" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0.1" SEQUENCE="false" DECIMALS="7" COMMENT="Deducted each time the student goes back"/>
+        <FIELD NAME="repeatpenalty" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="7" COMMENT="Deducted each time an action is repeated"/>
+        <FIELD NAME="fatalzero" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether a catastrophic action sets the grade to 0"/>
+        <FIELD NAME="startnodeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Node every attempt starts in"/>
+        <FIELD NAME="resourceconfig" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON list of resources"/>
+        <FIELD NAME="gradingweights" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON with outcome, milestones and efficiency"/>
+        <FIELD NAME="profiles" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON list of case profiles"/>
+        <FIELD NAME="optimalpath" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON list of the action keys of the reference solution"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="qtype_scenario_nodes" COMMENT="States of each scenario.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="nodekey" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false" COMMENT="Unique in the question"/>
+        <FIELD NAME="nodetype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="decision" SEQUENCE="false" COMMENT="start, decision, end_good, end_partial or end_fail"/>
+        <FIELD NAME="title" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="content" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="HTML"/>
+        <FIELD NAME="outcomefraction" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="7" COMMENT="Outcome score of an ending"/>
+        <FIELD NAME="posx" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="posy" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="questionid-nodekey" UNIQUE="true" FIELDS="questionid, nodekey"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="qtype_scenario_edges" COMMENT="Actions that lead from one state to another.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="edgekey" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false" COMMENT="Unique in the question; attempts refer to it"/>
+        <FIELD NAME="fromnodeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="tonodeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="actionlabel" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="edgetype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="normal" SEQUENCE="false" COMMENT="normal, milestone, harm or fatal"/>
+        <FIELD NAME="resourcecost" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON map from resource to cost"/>
+        <FIELD NAME="stateeffects" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON with the maps set and add"/>
+        <FIELD NAME="conditions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of var, op and value"/>
+        <FIELD NAME="answerpattern" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Typed answers that trigger the action"/>
+        <FIELD NAME="penalty" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="7"/>
+        <FIELD NAME="feedback" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="HTML"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+        <KEY NAME="fromnodeid" TYPE="foreign" FIELDS="fromnodeid" REFTABLE="qtype_scenario_nodes" REFFIELDS="id"/>
+        <KEY NAME="tonodeid" TYPE="foreign" FIELDS="tonodeid" REFTABLE="qtype_scenario_nodes" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="questionid-edgekey" UNIQUE="true" FIELDS="questionid, edgekey"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>
