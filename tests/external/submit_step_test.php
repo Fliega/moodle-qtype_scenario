@@ -64,6 +64,10 @@ final class submit_step_test extends \advanced_testcase {
         $this->assertNotSame('', $result['lastaction']['feedback']);
         $this->assertFalse($result['acceptstext']);
         $this->assertEquals(10.0, $result['meters'][0]['value']);
+        $this->assertSame(17, $result['meters'][0]['percent']);
+        $this->assertSame('ok', $result['meters'][0]['level']);
+        $this->assertStringContainsString('10', $result['meters'][0]['text']);
+        $this->assertSame('', $result['message']);
         $this->assertTrue($result['canundo']);
 
         $result = $this->call($quba, $result['sequencecheck'], 'undo');
@@ -75,6 +79,7 @@ final class submit_step_test extends \advanced_testcase {
         $result = $this->call($quba, $result['sequencecheck'], 'take', 'rotate');
         $this->assertSame('concluded', $result['status']);
         $this->assertSame([], $result['actions']);
+        $this->assertSame(get_string('status_concluded', 'qtype_scenario'), $result['message']);
 
         $events = $sink->get_events();
         $classes = array_map(static fn($event): string => get_class($event), $events);

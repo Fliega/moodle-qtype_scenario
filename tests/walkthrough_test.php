@@ -30,6 +30,7 @@ require_once($CFG->dirroot . '/question/type/scenario/renderer.php');
 
 #[CoversClass(\qtype_scenario_question::class)]
 #[CoversClass(\qtype_scenario_renderer::class)]
+#[CoversClass(\qtype_scenario\output\player::class)]
 /**
  * Tests that run whole attempts through the question engine.
  *
@@ -39,6 +40,7 @@ require_once($CFG->dirroot . '/question/type/scenario/renderer.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_scenario_question
  * @covers     \qtype_scenario_renderer
+ * @covers     \qtype_scenario\output\player
  */
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
@@ -46,9 +48,10 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
      *
      * @param array $scenario Parts of the starter scenario to replace.
      * @param int $variant Variant.
+     * @param array $options Question settings to replace.
      * @return \qtype_scenario_question
      */
-    private function start(array $scenario = [], int $variant = 1): \qtype_scenario_question {
+    private function start(array $scenario = [], int $variant = 1, array $options = []): \qtype_scenario_question {
         $this->resetAfterTest();
         $this->setAdminUser();
         $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
@@ -57,7 +60,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $record = $generator->create_question('scenario', 'server', [
             'category' => $category->id,
             'scenario' => json_encode($definition),
-        ]);
+        ] + $options);
         $question = \question_bank::load_question($record->id);
         // The preferred behaviour is replaced by deferred feedback.
         $this->start_attempt_at_question($question, 'immediatefeedback', 10, $variant);
@@ -140,7 +143,8 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->render();
         $this->assertStringContainsString(get_string('starter_start', 'qtype_scenario'), $this->currentoutput);
         $this->assertStringNotContainsString(get_string('starter_logs', 'qtype_scenario'), $this->currentoutput);
-        $this->assertStringNotContainsString(get_string('starter_wipe', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringNotContainsString(get_string('starter_lost', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringNotContainsString(get_string('starter_wipe_feedback', 'qtype_scenario'), $this->currentoutput);
         $this->act(['readlogs']);
         $this->render();
         $this->assertStringContainsString(get_string('starter_logs', 'qtype_scenario'), $this->currentoutput);
@@ -185,5 +189,46 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->assertFalse($access('fixed.png'));
         $options->rightanswer = \question_display_options::VISIBLE;
         $this->assertTrue($access('fixed.png'));
+    }
+
+    public function test_player_offers_actions_while_running(): void {
+        $this->start();
+        $this->render();
+        $this->assertStringContainsString('data-qscn-edge="readlogs"', $this->currentoutput);
+        $this->assertStringContainsString('data-qscn-edge="wipe"', $this->currentoutput);
+        $this->assertStringContainsString('aria-keyshortcuts="2"', $this->currentoutput);
+        $this->assertStringNotContainsString('data-qscn-action="undo"', $this->currentoutput);
+        $this->assertStringNotContainsString('data-qscn-region="typed"', $this->currentoutput);
+        $this->assertStringContainsString('aria-live="polite"', $this->currentoutput);
+        $minutes = get_string('starter_minutes', 'qtype_scenario');
+        $used = get_string('meter_counter', 'qtype_scenario', ['value' => '0', 'limit' => '60', 'unit' => $minutes]);
+        $this->assertStringContainsString(s($used), $this->currentoutput);
+        $this->assertStringContainsString('qscn-level-ok', $this->currentoutput);
+
+        // The current state is the one reached; the start moves to the case log.
+        $this->act(['readlogs']);
+        $this->render();
+        $this->assertStringContainsString('data-qscn-edge="rotate"', $this->currentoutput);
+        $this->assertStringNotContainsString('data-qscn-edge="readlogs"', $this->currentoutput);
+        $this->assertStringContainsString('data-qscn-entry="0"', $this->currentoutput);
+        $this->assertStringContainsString('qscn-entry qscn-entry-current" data-qscn-entry="1"', $this->currentoutput);
+        $this->assertStringContainsString(get_string('starter_readlogs_feedback', 'qtype_scenario'), $this->currentoutput);
+    }
+
+    public function test_player_ends_and_review_has_no_controls(): void {
+        $this->start([], 1, ['backtrackmode' => 'free']);
+        $this->act(['readlogs', 'reboot']);
+        $this->render();
+        $this->assertStringContainsString(get_string('status_concluded', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringNotContainsString('data-qscn-action="take"', $this->currentoutput);
+        $this->assertStringContainsString('data-qscn-action="undo"', $this->currentoutput);
+        // Going on would use up 50 of 60 minutes.
+        $this->assertStringContainsString('qscn-level-danger', $this->currentoutput);
+
+        $this->finish();
+        $this->render();
+        $this->assertStringNotContainsString('data-qscn-action', $this->currentoutput);
+        $this->assertStringContainsString('data-qscn-interactive="0"', $this->currentoutput);
+        $this->assertStringContainsString(get_string('starter_delayed', 'qtype_scenario'), $this->currentoutput);
     }
 }

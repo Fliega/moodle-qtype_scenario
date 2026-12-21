@@ -1,0 +1,81 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_scenario/player
+
+    A scenario as the student plays it. Only states already reached are included.
+
+    Context variables required for this template:
+    * uniqid - Id of the root element.
+    * qubaid, slot - Question usage and slot, for the step service.
+    * sequencefield - Name of the sequence check field of the question.
+    * interactive - Whether the student can still act.
+    * hasmeters, meters - Resource meters, see qtype_scenario/meters.
+    * log, logcount - Earlier states, see qtype_scenario/entry.
+    * current - Current state, see qtype_scenario/entry.
+    * controls - See qtype_scenario/controls.
+
+    Example context (json):
+    {
+        "uniqid": "qscn-1-1",
+        "qubaid": 1,
+        "slot": 1,
+        "sequencefield": "q1:1_:sequencecheck",
+        "interactive": true,
+        "hasmeters": true,
+        "meters": [
+            {"key": "time", "label": "Time", "text": "50 of 60 min left", "percent": 83, "level": "ok", "leveltext": "Enough left"}
+        ],
+        "log": [
+            {"number": 0, "hasaction": false, "title": "The server is down", "content": "<p>Users report errors.</p>"}
+        ],
+        "logcount": 1,
+        "current": {
+            "number": 1, "hasaction": true, "current": true, "actionlabel": "Read the logs", "text": "",
+            "feedback": "<p>Good start.</p>", "title": "Logs", "content": "<p>The disk is full.</p>"
+        },
+        "controls": {
+            "uniqid": "qscn-1-1", "interactive": true, "actions": [{"key": "rotate", "label": "Rotate the logs", "number": 1, "hotkey": true}],
+            "acceptstext": false, "canundo": false, "penalized": false, "ended": false, "message": ""
+        }
+    }
+}}
+<div id="{{uniqid}}" class="qscn-player{{#hasmeters}} qscn-has-meters{{/hasmeters}}"
+     data-qscn-qubaid="{{qubaid}}" data-qscn-slot="{{slot}}" data-qscn-sequencefield="{{sequencefield}}"
+     data-qscn-interactive="{{#interactive}}1{{/interactive}}{{^interactive}}0{{/interactive}}"
+     data-qscn-penalized="{{#controls.penalized}}1{{/controls.penalized}}{{^controls.penalized}}0{{/controls.penalized}}">
+    {{#hasmeters}}
+    <section class="qscn-meters-region" aria-label="{{#str}} meters, qtype_scenario {{/str}}" data-qscn-region="meters">
+        {{> qtype_scenario/meters }}
+    </section>
+    {{/hasmeters}}
+    <div class="qscn-main">
+        <div data-qscn-region="current">
+            {{#current}}{{> qtype_scenario/entry }}{{/current}}
+        </div>
+        <div data-qscn-region="controls">
+            {{#controls}}{{> qtype_scenario/controls }}{{/controls}}
+        </div>
+    </div>
+    <details class="qscn-log" data-qscn-region="logwrapper"{{#logcount}} open{{/logcount}}>
+        <summary>{{#str}} caselog, qtype_scenario {{/str}} (<span data-qscn-region="logcount">{{logcount}}</span>)</summary>
+        <ol class="qscn-log-list" data-qscn-region="log">
+            {{#log}}<li>{{> qtype_scenario/entry }}</li>{{/log}}
+        </ol>
+    </details>
+    <div class="qscn-visually-hidden" aria-live="polite" aria-atomic="true" data-qscn-region="live"></div>
+</div>

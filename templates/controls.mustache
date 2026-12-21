@@ -1,0 +1,78 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_scenario/controls
+
+    The actions offered, a box for typed answers, going back, and the message when the scenario has ended.
+
+    Context variables required for this template:
+    * uniqid - Id of the root element of the scenario.
+    * interactive - Whether the student can still act.
+    * actions - List of key, label, number and hotkey (whether the number key works).
+    * acceptstext - Whether a typed answer can trigger an action.
+    * canundo, penalized - Whether going back is possible, and whether it has a penalty.
+    * ended, message - Whether the scenario has ended, and why.
+
+    Example context (json):
+    {
+        "uniqid": "qscn-1-1",
+        "interactive": true,
+        "actions": [
+            {"key": "rotate", "label": "Rotate the logs", "number": 1, "hotkey": true},
+            {"key": "reboot", "label": "Reboot the server", "number": 2, "hotkey": true}
+        ],
+        "acceptstext": true, "canundo": true, "penalized": true, "ended": false, "message": ""
+    }
+}}
+{{#ended}}
+<div class="alert alert-info qscn-status" role="status">{{message}}</div>
+{{/ended}}
+{{#interactive}}
+{{#actions.0}}
+<p class="qscn-actions-heading" id="{{uniqid}}-actions">{{#str}} chooseaction, qtype_scenario {{/str}}</p>
+{{/actions.0}}
+<ol class="qscn-actions">
+    {{#actions}}
+    <li>
+        <button type="button" class="btn btn-outline-primary qscn-action" data-qscn-action="take" data-qscn-edge="{{key}}"
+            {{#hotkey}}aria-keyshortcuts="{{number}}"{{/hotkey}}>
+            {{#hotkey}}<kbd class="qscn-key" aria-hidden="true">{{number}}</kbd>{{/hotkey}}
+            <span>{{label}}</span>
+        </button>
+    </li>
+    {{/actions}}
+</ol>
+{{#acceptstext}}
+<div class="qscn-typed">
+    <label for="{{uniqid}}-typed">{{#str}} typedanswer, qtype_scenario {{/str}}</label>
+    <div class="qscn-typed-row">
+        <input type="text" id="{{uniqid}}-typed" class="form-control" maxlength="1000" autocomplete="off"
+            data-qscn-region="typed">
+        <button type="button" class="btn btn-primary" data-qscn-action="text">{{#str}} send, qtype_scenario {{/str}}</button>
+    </div>
+</div>
+{{/acceptstext}}
+{{#canundo}}
+<p class="qscn-undo">
+    <button type="button" class="btn btn-link" data-qscn-action="undo">
+        {{#penalized}}{{#str}} undopenalized, qtype_scenario {{/str}}{{/penalized}}
+        {{^penalized}}{{#str}} undo, qtype_scenario {{/str}}{{/penalized}}
+    </button>
+</p>
+{{/canundo}}
+<noscript><p class="qscn-noscript">{{#str}} noscript, qtype_scenario {{/str}}</p></noscript>
+{{/interactive}}

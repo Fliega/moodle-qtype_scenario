@@ -22,6 +22,8 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use qtype_scenario\graph\edge;
+use qtype_scenario\graph\meter;
+use qtype_scenario\graph\node;
 
 /**
  * What the student sees of a scenario after an action: the current state, the actions offered and the meters.
@@ -70,22 +72,11 @@ final class play_state {
             $actions[] = ['key' => $edge->key, 'label' => $question->fill_in($edge->label)];
         }
 
-        $meters = [];
-        $spent = $this->simulation->get_spent();
-        foreach ($this->simulation->graph->resources as $key => $meter) {
-            $meters[] = [
-                'key' => $key,
-                'label' => $question->fill_in($meter->label),
-                'unit' => $question->fill_in($meter->unit),
-                'kind' => $meter->kind,
-                'value' => $meter->displayed($spent[$key] ?? 0.0),
-                'limit' => $meter->limit,
-            ];
-        }
-
+        $status = $this->simulation->get_status();
         return [
             'sequencecheck' => $this->qa->get_sequence_check_count(),
-            'status' => $this->simulation->get_status(),
+            'status' => $status,
+            'message' => $status === simulation::STATUS_RUNNING ? '' : get_string('status_' . $status, 'qtype_scenario'),
             'stepcount' => count($steps),
             'canundo' => $this->simulation->can_undo(),
             'state' => [
@@ -101,7 +92,96 @@ final class play_state {
             ],
             'actions' => $actions,
             'acceptstext' => $typed,
-            'meters' => $meters,
+            'meters' => $this->meters(),
+        ];
+    }
+
+    /**
+     * Every state reached so far, from the start to the current state, each with the action that led to it.
+     *
+     * The keys match what the browser builds from {@see export()} after an action, so both use the same template.
+     *
+     * @return array[]
+     */
+    public function entries(): array {
+        $entries = [$this->entry(0, '', '', '', $this->simulation->graph->start)];
+        foreach ($this->simulation->get_steps() as $number => $step) {
+            $entries[] = $this->entry($number + 1, $step->edge->label, $step->text, $step->edge->feedback, $step->node);
+        }
+        return $entries;
+    }
+
+    /**
+     * The meters with the text shown and a warning level.
+     *
+     * @return array[]
+     */
+    private function meters(): array {
+        /** @var \qtype_scenario_question $question */
+        $question = $this->qa->get_question();
+        $meters = [];
+        $spent = $this->simulation->get_spent();
+        foreach ($this->simulation->graph->resources as $key => $meter) {
+            $value = $meter->displayed($spent[$key] ?? 0.0);
+            $unit = $question->fill_in($meter->unit);
+            $share = $meter->limit > 0 ? min(1.0, max(0.0, $value / $meter->limit)) : 0.0;
+            $level = self::level($meter->kind, $share);
+            $meters[] = [
+                'key' => $key,
+                'label' => $question->fill_in($meter->label),
+                'unit' => $unit,
+                'kind' => $meter->kind,
+                'value' => $value,
+                'limit' => $meter->limit,
+                'text' => get_string('meter_' . $meter->kind, 'qtype_scenario', [
+                    'value' => format_float($value, 2, true, true),
+                    'limit' => format_float($meter->limit, 2, true, true),
+                    'unit' => $unit,
+                ]),
+                'percent' => (int)round($share * 100),
+                'level' => $level,
+                'leveltext' => get_string('meterlevel_' . $level, 'qtype_scenario'),
+            ];
+        }
+        return $meters;
+    }
+
+    /**
+     * How close a resource is to running out.
+     *
+     * @param string $kind Kind of the resource.
+     * @param float $share Value shown as a share of the limit, from 0 to 1.
+     * @return string ok, warning or danger.
+     */
+    private static function level(string $kind, float $share): string {
+        $left = $kind === meter::KIND_POOL ? $share : 1.0 - $share;
+        if ($left <= 0.2) {
+            return 'danger';
+        }
+        return $left <= 0.5 ? 'warning' : 'ok';
+    }
+
+    /**
+     * One state reached and the action that led to it.
+     *
+     * @param int $number Number of the action, 0 for the start.
+     * @param string $label Label of the action.
+     * @param string $text Text the student typed.
+     * @param string $feedback Feedback of the action.
+     * @param node $node State reached.
+     * @return array
+     */
+    private function entry(int $number, string $label, string $text, string $feedback, node $node): array {
+        /** @var \qtype_scenario_question $question */
+        $question = $this->qa->get_question();
+        return [
+            'number' => $number,
+            'hasaction' => $number > 0,
+            'actionlabel' => $question->fill_in($label),
+            'text' => $text,
+            'feedback' => $feedback === '' ? '' : $this->format($feedback),
+            'title' => $question->fill_in($node->title),
+            'content' => $this->format($node->content),
         ];
     }
 
@@ -114,6 +194,7 @@ final class play_state {
         return new external_single_structure([
             'sequencecheck' => new external_value(PARAM_INT, 'Sequence check to send with the next action'),
             'status' => new external_value(PARAM_ALPHA, 'running, concluded, exhausted, fatal or stuck'),
+            'message' => new external_value(PARAM_TEXT, 'Why the scenario ended, empty while it runs'),
             'stepcount' => new external_value(PARAM_INT, 'Number of actions that count'),
             'canundo' => new external_value(PARAM_BOOL, 'Whether the last action can be taken back'),
             'state' => new external_single_structure([
@@ -139,6 +220,10 @@ final class play_state {
                 'kind' => new external_value(PARAM_ALPHA, 'pool or counter'),
                 'value' => new external_value(PARAM_FLOAT, 'Value shown'),
                 'limit' => new external_value(PARAM_FLOAT, 'Limit'),
+                'text' => new external_value(PARAM_TEXT, 'Value, limit and unit as shown'),
+                'percent' => new external_value(PARAM_INT, 'Value shown as a percentage of the limit'),
+                'level' => new external_value(PARAM_ALPHA, 'ok, warning or danger'),
+                'leveltext' => new external_value(PARAM_TEXT, 'The level in words, for screen readers'),
             ])),
         ]);
     }

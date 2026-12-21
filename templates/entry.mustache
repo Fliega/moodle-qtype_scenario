@@ -1,0 +1,47 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_scenario/entry
+
+    One state reached and the action that led to it. Feedback and content are HTML formatted on the server.
+
+    Context variables required for this template:
+    * number - Number of the action, 0 for the start.
+    * hasaction - Whether an action led here.
+    * actionlabel, text - The action and what the student typed for it.
+    * feedback - Formatted feedback of the action.
+    * title, content - The state reached.
+    * current - Whether this is the current state.
+
+    Example context (json):
+    {
+        "number": 1, "hasaction": true, "current": true, "actionlabel": "Read the logs", "text": "",
+        "feedback": "<p>Good start.</p>", "title": "Logs", "content": "<p>The disk is full.</p>"
+    }
+}}
+<article class="qscn-entry{{#current}} qscn-entry-current{{/current}}" data-qscn-entry="{{number}}">
+    {{#hasaction}}
+    <p class="qscn-entry-action">
+        <span class="qscn-entry-number">{{number}}.</span>
+        <span>{{actionlabel}}</span>
+        {{#text}}<q class="qscn-entry-text">{{text}}</q>{{/text}}
+    </p>
+    {{#feedback}}<div class="qscn-entry-feedback">{{{feedback}}}</div>{{/feedback}}
+    {{/hasaction}}
+    <h4 class="qscn-entry-title" tabindex="-1">{{title}}</h4>
+    <div class="qscn-entry-content">{{{content}}}</div>
+</article>

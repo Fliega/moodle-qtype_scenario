@@ -2,6 +2,17 @@
 
 All notable changes to this plugin are documented here.
 
+## 0.4.0
+
+- Students play scenarios in the quiz: the current state with the feedback on the last action, numbered action cards,
+  a box for typed answers, going back where allowed, and a collapsible case log of the states found so far. Only the
+  states reached are ever sent to the browser.
+- Resource meters show what is left or used and warn in amber and red as a resource runs low.
+- Number keys 1 to 9 take the matching action. New states, the end of the scenario and the meters are announced to
+  screen readers, and focus moves to the new state.
+- The page keeps the quiz's sequence check up to date, so saving or moving to another page works after actions.
+- The step service also returns why the scenario ended and the meter texts and levels.
+
 ## 0.3.0
 
 - Web service `qtype_scenario_submit_step` takes one action, a typed answer or a step back, and returns only the state

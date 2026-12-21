@@ -2,6 +2,15 @@
 
 Notes for developers and site administrators moving between versions of Scenario.
 
+## 0.4.0
+
+No database changes.
+
+- `qtype_scenario_submit_step` returns more data: `message` (why the scenario ended, empty while it runs) and, for each
+  meter, `text`, `percent`, `level` (`ok`, `warning` or `danger`) and `leveltext`.
+- The renderer uses the templates `qtype_scenario/player`, `entry`, `meters` and `controls`. Themes can override them;
+  keep the `data-qscn-*` attributes, which the AMD module `qtype_scenario/student_scenario` relies on.
+
 ## 0.3.0
 
 No database changes.

@@ -23,7 +23,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use qtype_scenario\graph\node;
+use qtype_scenario\output\player;
 
 /**
  * Shows the states a student has reached so far. States not reached yet are never sent to the browser.
@@ -39,45 +39,14 @@ class qtype_scenario_renderer extends qtype_renderer {
         /** @var qtype_scenario_question $question */
         $question = $qa->get_question();
         $simulation = $question->get_simulation(['path' => $qa->get_last_qt_var('path')]);
+        $interactive = !$options->readonly && !$qa->get_state()->is_finished();
+        $player = new player($qa, $simulation, $interactive);
+        $data = $player->export_for_template($this);
 
-        $output = html_writer::div($question->format_questiontext($qa), 'qtext');
-        $output .= $this->node($qa, $simulation->graph->start);
-        foreach ($simulation->get_steps() as $step) {
-            $output .= html_writer::tag('p', s($question->fill_in($step->edge->label)), ['class' => 'fw-bold']);
-            $output .= $this->html($qa, $step->edge->feedback);
-            $output .= $this->node($qa, $step->node);
+        if ($interactive) {
+            $this->page->requires->js_call_amd('qtype_scenario/student_scenario', 'init', [$data['uniqid']]);
         }
-        return $output;
-    }
-
-    /**
-     * A state with its title and content.
-     *
-     * @param question_attempt $qa Question attempt.
-     * @param node $node State.
-     * @return string HTML.
-     */
-    private function node(question_attempt $qa, node $node): string {
-        $title = html_writer::tag('h4', s($qa->get_question()->fill_in($node->title)), ['class' => 'h5']);
-        return html_writer::div($title . $this->html($qa, $node->content), 'qscn-node');
-    }
-
-    /**
-     * Formatted HTML of the scenario with working media links.
-     *
-     * @param question_attempt $qa Question attempt.
-     * @param string $html HTML written by the teacher.
-     * @return string HTML.
-     */
-    private function html(question_attempt $qa, string $html): string {
-        $question = $qa->get_question();
-        return $question->format_text(
-            $question->fill_in_html($html),
-            FORMAT_HTML,
-            $qa,
-            'qtype_scenario',
-            'casemedia',
-            $question->id
-        );
+        return html_writer::div($question->format_questiontext($qa), 'qtext')
+            . $this->render_from_template('qtype_scenario/player', $data);
     }
 }

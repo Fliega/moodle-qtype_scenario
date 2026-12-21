@@ -8,14 +8,17 @@
 A Moodle question type for branching simulations. Students work through a case step by step: each decision reveals new
 evidence, uses up time or money and leads to its own consequences. The path is graded on the server.
 
-> Status: **alpha, under construction.** The question type installs, saves, checks, backs up and grades scenarios, and the
-> server accepts actions. The student interface that sends them is not there yet. Do not use it in courses.
+> Status: **alpha, under construction.** Scenarios can be written in JSON, played step by step and graded. The visual
+> editor and the review with the reference solution are still to come. Do not use it in courses yet.
 
 ## What it does
 
 - **Four simulation modes:** investigation (hub and spoke), sequential decision tree, limited resources, and dialogue
   with chosen and typed answers.
 - **No spoilers:** the browser only receives the states a student has reached. Media files of other states stay locked.
+- **Step by step play:** the current state with the feedback on the last action, action cards, a box for typed answers
+  where the scenario accepts them, a collapsible case log of everything found so far, and resource meters that turn amber
+  and red as a resource runs low. Number keys 1 to 9 take the matching action; changes are announced to screen readers.
 - **Going back:** not allowed, allowed with a penalty, or free for practice.
 - **Case profiles:** each attempt can get its own values, such as symptoms or error codes, in the same scenario.
 
@@ -81,10 +84,10 @@ of the last new scenario question are kept as user preferences, which the privac
 - Attempts always use deferred feedback, whatever behaviour the quiz sets.
 - Files are matched by name, so give each media file of a question its own name.
 - Scenarios can be played in quizzes and question previews only.
+- Taking actions needs JavaScript. If another window changed the attempt, the page reloads to show the current state.
 
 ## Roadmap
 
-- Step by step play with evidence log and resource meters
 - Visual scenario editor
 - Review with path replay and comparison with the reference solution
 
