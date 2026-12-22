@@ -8,8 +8,7 @@
 A Moodle question type for branching simulations. Students work through a case step by step: each decision reveals new
 evidence, uses up time or money and leads to its own consequences. The path is graded on the server.
 
-> Status: **alpha, under construction.** Scenarios can be built on a visual map or in JSON, played step by step and
-> graded. The review with the reference solution is still to come. Do not use it in courses yet.
+![Review of a finished scenario: the grade by component and a verdict on each decision](docs/screenshots/debrief.png)
 
 ## What it does
 
@@ -21,6 +20,16 @@ evidence, uses up time or money and leads to its own consequences. The path is g
   and red as a resource runs low. Number keys 1 to 9 take the matching action; changes are announced to screen readers.
 - **Going back:** not allowed, allowed with a penalty, or free for practice.
 - **Case profiles:** each attempt can get its own values, such as symptoms or error codes, in the same scenario.
+- **Debrief:** on review, students see a verdict on every decision, how the grade was worked out and what the teacher's
+  reference solution would have done differently.
+
+## Screenshots
+
+| Light | Dark |
+| --- | --- |
+| ![A state with the feedback on the last action, two action cards, the time used and the case log](docs/screenshots/play.png) | ![The same state in dark mode](docs/screenshots/play-dark.png) |
+| ![The student's path next to the reference solution, with the action the student did not take](docs/screenshots/comparison.png) | ![The comparison in dark mode](docs/screenshots/comparison-dark.png) |
+| ![The scenario map with states and coloured actions, and the fields of the selected state](docs/screenshots/editor.png) | ![The scenario map in dark mode](docs/screenshots/editor-dark.png) |
 
 ## Grading
 
@@ -35,6 +44,19 @@ The grade is the weighted sum of three scores, minus penalties, from 0 to 1. The
 Penalties come from single actions, from repeating actions and from going back. If a scenario has no critical actions or
 no resources, the other weights are scaled up. A catastrophic action always ends the simulation and can also set the
 grade to 0.
+
+## Review
+
+The review options of the quiz decide what students see after the attempt:
+
+| Review option | Shows |
+| --- | --- |
+| Specific feedback | How the scenario ended, a verdict on each action with the resources it used and its feedback, and the actions taken back |
+| Marks (with specific feedback) | The grade by component with weights and penalties, and the scores of the endings |
+| Right answer | The comparison with the reference solution (`optimalpath`) and the critical actions missed |
+
+Verdicts are green for critical and optimal actions, amber for costly, unneeded and repeated ones, and red for harmful
+and catastrophic ones. Without a reference solution, actions that are neither critical nor harmful get no colour.
 
 ## Scenario definition
 
@@ -94,7 +116,8 @@ of the last new scenario question are kept as user preferences, which the privac
 
 ## Roadmap
 
-- Review with path replay and comparison with the reference solution
+- Class report of the paths students took
+- Media picker in the scenario editor
 
 ## License
 

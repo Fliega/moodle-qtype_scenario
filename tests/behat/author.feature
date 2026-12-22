@@ -26,6 +26,7 @@ Feature: Build a scenario on the visual editor
     Then "The web shop is down" "button" should exist in the "[data-qscn-region=canvas]" "css_element"
     And "Disk is full" "button" should exist in the "[data-qscn-region=canvas]" "css_element"
     And I should see "Whole scenario" in the "[data-qscn-region=inspector]" "css_element"
+    And I should see "Admin User"
     And the "[data-qscn-author]" "css_element" should meet accessibility standards
     When I click on "Add state" "button"
     And I set the field "Title" to "Escalate to the vendor"
@@ -43,7 +44,8 @@ Feature: Build a scenario on the visual editor
     Then I should not see "state6" in the "[data-qscn-region=lint]" "css_element"
     And the "[data-qscn-author]" "css_element" should meet accessibility standards
     When I press "Save changes"
-    Then I should see "v2 (latest)"
+    # The generator made version 1 as admin; the new version is by the teacher.
+    Then I should not see "Admin User"
     And "Escalate to the vendor" "button" should exist in the "[data-qscn-region=canvas]" "css_element"
 
   Scenario: Switch to the JSON view and back

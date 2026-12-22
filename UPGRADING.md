@@ -2,6 +2,15 @@
 
 Notes for developers and site administrators moving between versions of Scenario.
 
+## 1.0.0
+
+No database changes.
+
+- The review uses the templates `qtype_scenario/debrief` and `qtype_scenario/comparison`, filled by
+  `\qtype_scenario\output\debrief`. The verdicts come from `\qtype_scenario\local\debrief`, which has no output code.
+- `simulation::get_undone_steps()` returns the actions the student took back.
+- Media in the feedback of critical actions opens on review when the right answer is shown.
+
 ## 0.5.0
 
 No database changes.

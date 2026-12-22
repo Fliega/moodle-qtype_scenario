@@ -202,6 +202,154 @@
     border: 0;
 }
 
+/* Review: decision audit, grade and comparison with the reference solution. */
+
+.que.scenario .qscn-debrief,
+.que.scenario .qscn-comparison {
+    margin-top: 0.5rem;
+}
+
+.que.scenario .rightanswer .qscn-comparison {
+    margin-top: 1.5rem;
+}
+
+.que.scenario .qscn-debrief-heading {
+    font-size: 1.125rem;
+    margin: 0 0 0.5rem;
+}
+
+.que.scenario .qscn-debrief-subheading {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 1rem 0 0.5rem;
+}
+
+.que.scenario .qscn-grade,
+.que.scenario .qscn-comparison-summary {
+    width: auto;
+    max-width: 100%;
+}
+
+.que.scenario .qscn-grade caption,
+.que.scenario .qscn-comparison-summary caption {
+    caption-side: top;
+    color: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 0.5rem 0;
+}
+
+.que.scenario .qscn-num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.que.scenario .qscn-grade tfoot th,
+.que.scenario .qscn-grade tfoot td {
+    font-weight: 700;
+}
+
+.que.scenario .qscn-audit {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.que.scenario .qscn-audit-step {
+    border: 1px solid var(--bs-border-color, currentcolor);
+    border-inline-start-width: 4px;
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.que.scenario .qscn-audit-success {
+    border-inline-start-color: var(--bs-success, #198754);
+}
+
+.que.scenario .qscn-audit-warning {
+    border-inline-start-color: var(--bs-warning, #ffc107);
+}
+
+.que.scenario .qscn-audit-danger {
+    border-inline-start-color: var(--bs-danger, #dc3545);
+}
+
+.que.scenario .qscn-audit-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    font-weight: 600;
+}
+
+.que.scenario .qscn-audit-number {
+    color: var(--bs-secondary-color, inherit);
+}
+
+.que.scenario .qscn-audit-label {
+    flex: 1 1 12rem;
+}
+
+.que.scenario .qscn-audit-label q {
+    font-weight: 400;
+    font-style: italic;
+}
+
+.que.scenario .qscn-verdict {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--bs-border-color, currentcolor);
+    border-radius: 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.que.scenario .qscn-verdict-success {
+    color: var(--bs-success-text-emphasis, #0a3622);
+    background: var(--bs-success-bg-subtle, #d1e7dd);
+    border-color: var(--bs-success-border-subtle, #a3cfbb);
+}
+
+.que.scenario .qscn-verdict-warning {
+    color: var(--bs-warning-text-emphasis, #664d03);
+    background: var(--bs-warning-bg-subtle, #fff3cd);
+    border-color: var(--bs-warning-border-subtle, #ffe69c);
+}
+
+.que.scenario .qscn-verdict-danger {
+    color: var(--bs-danger-text-emphasis, #58151c);
+    background: var(--bs-danger-bg-subtle, #f8d7da);
+    border-color: var(--bs-danger-border-subtle, #f1aeb5);
+}
+
+.que.scenario .qscn-audit-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.25rem 0 0;
+    color: var(--bs-secondary-color, inherit);
+}
+
+.que.scenario .qscn-audit-delta {
+    font-variant-numeric: tabular-nums;
+}
+
+.que.scenario .qscn-audit-feedback {
+    margin-top: 0.375rem;
+}
+
+.que.scenario .qscn-audit-feedback > :last-child {
+    margin-bottom: 0;
+}
+
+.que.scenario .qscn-missed,
+.que.scenario .qscn-undone {
+    padding-inline-start: 1.25rem;
+}
+
 /* Visual scenario editor on the question editing form. */
 
 .qscn-author-toolbar {

@@ -2,6 +2,19 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.0
+
+First stable release.
+
+- Review with a debrief: how the scenario ended, the grade by component with weights and penalties, and every action
+  with a verdict (green for critical and optimal actions, amber for costly, unneeded and repeated ones, red for harmful
+  and catastrophic ones), the resources it used and its feedback. Actions taken back are listed separately.
+- Comparison with the reference solution: endings and resources side by side, the reference solution step by step with
+  the actions the student did not take, and the critical actions missed.
+- The debrief follows the review options of the quiz: it appears with "Specific feedback", its grades and scores only
+  with "Marks", and the comparison only with "Right answer".
+- Arrowheads on the scenario map keep the same size on thick lines.
+
 ## 0.5.0
 
 - Visual scenario editor on the editing form: a map of the states and actions, with colours for the start, the endings

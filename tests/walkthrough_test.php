@@ -30,6 +30,7 @@ require_once($CFG->dirroot . '/question/type/scenario/renderer.php');
 
 #[CoversClass(\qtype_scenario_question::class)]
 #[CoversClass(\qtype_scenario_renderer::class)]
+#[CoversClass(\qtype_scenario\output\debrief::class)]
 #[CoversClass(\qtype_scenario\output\player::class)]
 /**
  * Tests that run whole attempts through the question engine.
@@ -40,6 +41,7 @@ require_once($CFG->dirroot . '/question/type/scenario/renderer.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_scenario_question
  * @covers     \qtype_scenario_renderer
+ * @covers     \qtype_scenario\output\debrief
  * @covers     \qtype_scenario\output\player
  */
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
@@ -149,6 +151,94 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->render();
         $this->assertStringContainsString(get_string('starter_logs', 'qtype_scenario'), $this->currentoutput);
         $this->assertStringNotContainsString(get_string('starter_fixed', 'qtype_scenario') . '<', $this->currentoutput);
+    }
+
+    public function test_review_shows_debrief_and_reference(): void {
+        $this->start();
+        $this->act(['readlogs']);
+        $this->render();
+        // Nothing of the debrief before the attempt is finished.
+        $this->assertStringNotContainsString('qscn-debrief', $this->currentoutput);
+        $this->assertStringNotContainsString(get_string('comparison', 'qtype_scenario'), $this->currentoutput);
+
+        $this->act(['reboot']);
+        $this->finish();
+        $this->render();
+        $str = static fn(string $name): string => get_string($name, 'qtype_scenario');
+        $this->assertStringContainsString($str('decisionaudit'), $this->currentoutput);
+        $this->assertStringContainsString('data-qscn-verdict="milestone"', $this->currentoutput);
+        $this->assertStringContainsString('data-qscn-verdict="costly"', $this->currentoutput);
+        $this->assertStringContainsString($str('starter_time') . ' +40 ' . $str('starter_minutes'), $this->currentoutput);
+        $this->assertStringContainsString($str('comparison'), $this->currentoutput);
+        $this->assertStringContainsString($str('starter_rotate'), $this->currentoutput);
+        $this->assertStringContainsString($str('youskippedthis'), $this->currentoutput);
+        $this->assertStringContainsString($str('component_efficiency'), $this->currentoutput);
+
+        $this->displayoptions->rightanswer = \question_display_options::HIDDEN;
+        $this->render();
+        $this->assertStringContainsString($str('decisionaudit'), $this->currentoutput);
+        $this->assertStringNotContainsString($str('starter_rotate'), $this->currentoutput);
+    }
+
+    public function test_debrief_hides_scores_with_the_marks(): void {
+        $this->start();
+        $this->act(['readlogs', 'reboot']);
+        $this->finish();
+        $this->displayoptions->marks = \question_display_options::MAX_ONLY;
+        $this->render();
+        $this->assertStringContainsString(get_string('decisionaudit', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringContainsString(get_string('comparison', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringNotContainsString(get_string('gradebreakdown', 'qtype_scenario'), $this->currentoutput);
+        $this->assertStringNotContainsString('60%', $this->currentoutput);
+        $this->assertStringNotContainsString('100%', $this->currentoutput);
+    }
+
+    public function test_debrief_explains_zero_grade_and_missed_actions(): void {
+        $this->start([], 1, ['fatalzero' => 1]);
+        $this->act(['wipe']);
+        $this->finish();
+        $this->check_current_mark(0);
+        $this->render();
+        foreach (['fatalzeroapplied', 'missedmilestones', 'penalty_harm', 'debriefstatus_fatal', 'verdict_fatal'] as $name) {
+            $this->assertStringContainsString(get_string($name, 'qtype_scenario'), $this->currentoutput);
+        }
+    }
+
+    public function test_debrief_lists_actions_taken_back(): void {
+        $question = $this->start([], 1, ['backtrackmode' => 'penalized']);
+        $simulation = $question->get_simulation([]);
+        $this->assertTrue($simulation->take('readlogs') && $simulation->undo() && $simulation->take('readlogs'));
+        $this->quba->process_action($this->slot, ['path' => $simulation->get_log()]);
+        $this->finish();
+        $this->render();
+        foreach (['debriefundone', 'penalty_backtracking', 'debriefstatus_running'] as $name) {
+            $this->assertStringContainsString(get_string($name, 'qtype_scenario'), $this->currentoutput);
+        }
+    }
+
+    public function test_media_of_missed_critical_actions_opens_on_review(): void {
+        // The critical action is not on the reference path, so only the list of missed actions shows its feedback.
+        $question = $this->start(['edges' => [
+            2 => ['type' => 'normal'],
+            3 => ['type' => 'milestone', 'feedback' => '<img src="@@PLUGINFILE@@/advice.png" alt="">'],
+        ]]);
+        $this->act(['readlogs', 'rotate']);
+        $options = new \question_display_options();
+        $options->rightanswer = \question_display_options::VISIBLE;
+        $access = fn(): bool => $this->quba->get_question_attempt($this->slot)->check_file_access(
+            $options,
+            'qtype_scenario',
+            'casemedia',
+            [$question->id, 'advice.png'],
+            false
+        );
+        $this->assertFalse($access());
+        $this->finish();
+        // Checking a running attempt hides the right answer in these options.
+        $options->rightanswer = \question_display_options::VISIBLE;
+        $this->assertTrue($access());
+        $options->rightanswer = \question_display_options::HIDDEN;
+        $this->assertFalse($access());
     }
 
     public function test_case_profiles(): void {

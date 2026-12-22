@@ -61,8 +61,8 @@ final class simulation {
     /** @var array[] Everything the student did, including going back. */
     private array $log = [];
 
-    /** @var int How often the student went back. */
-    private int $undos = 0;
+    /** @var step[] Actions the student took back, in the order of going back. */
+    private array $undone = [];
 
     /**
      * Constructor.
@@ -166,9 +166,8 @@ final class simulation {
         if (!$this->can_undo()) {
             return false;
         }
-        array_pop($this->steps);
+        $this->undone[] = array_pop($this->steps);
         $this->log[] = ['u' => 1];
-        $this->undos++;
         return true;
     }
 
@@ -255,7 +254,7 @@ final class simulation {
         $spent = $this->get_path_spent();
         if ($this->backtrackmode === modes::BACKTRACK_PENALIZED) {
             foreach ($this->graph->resources as $key => $resource) {
-                $spent[$key] += $this->undos * $resource->backtrackcost;
+                $spent[$key] += $this->get_undo_count() * $resource->backtrackcost;
             }
         }
         return $spent;
@@ -267,7 +266,16 @@ final class simulation {
      * @return int
      */
     public function get_undo_count(): int {
-        return $this->undos;
+        return count($this->undone);
+    }
+
+    /**
+     * The actions the student took back, in the order of going back.
+     *
+     * @return step[]
+     */
+    public function get_undone_steps(): array {
+        return $this->undone;
     }
 
     /**

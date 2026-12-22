@@ -1,0 +1,117 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_scenario/debrief
+
+    Review of a finished path: how it ended, the grade by component and a verdict on each action.
+
+    Context variables required for this template:
+    * uniqid - Id prefix, unique on the page.
+    * ending - summary: how the path ended, in words.
+    * steps - Actions with number, label, text, verdict, verdicttext, level, deltas, leadsto and formatted feedback.
+    * hassteps - Whether there are any.
+    * undone, hasundone - Texts of the actions the student took back.
+    * hasgrade - Whether the review may show marks.
+    * grade - components (name, score, weight), penalties (name, value), haspenalties, fraction and fatalzero (whether a
+      catastrophic action set the grade to 0).
+
+    Example context (json):
+    {
+        "uniqid": "qscn-1-1",
+        "ending": {"summary": "You reached the ending Service restored, worth 100%."},
+        "hassteps": true,
+        "steps": [{
+            "number": 1, "label": "Read the system log", "text": "", "verdict": "milestone",
+            "verdicttext": "Critical action", "level": "success", "deltas": ["Time +10 min"],
+            "leadsto": "Led to: Disk is full", "feedback": "<p>Good start.</p>"
+        }],
+        "hasundone": true, "undone": ["Reboot the server"],
+        "hasgrade": true,
+        "grade": {
+            "components": [{"name": "Outcome", "score": "100%", "weight": "50%"}],
+            "penalties": [], "haspenalties": false, "fraction": "100%", "fatalzero": false
+        }
+    }
+}}
+<section class="qscn-debrief" aria-labelledby="qscn-debrief-{{uniqid}}">
+    <h4 class="qscn-debrief-heading" id="qscn-debrief-{{uniqid}}">{{#str}}debrief, qtype_scenario{{/str}}</h4>
+    <p class="qscn-debrief-ending">{{ending.summary}}</p>
+    {{#hasgrade}}
+    <table class="generaltable qscn-grade">
+        <caption>{{#str}}gradebreakdown, qtype_scenario{{/str}}</caption>
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}component, qtype_scenario{{/str}}</th>
+                <th scope="col" class="qscn-num">{{#str}}score, qtype_scenario{{/str}}</th>
+                <th scope="col" class="qscn-num">{{#str}}weight, qtype_scenario{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#grade.components}}
+            <tr>
+                <th scope="row">{{name}}</th>
+                <td class="qscn-num">{{score}}</td>
+                <td class="qscn-num">{{weight}}</td>
+            </tr>
+            {{/grade.components}}
+            {{#grade.penalties}}
+            <tr>
+                <th scope="row">{{name}}</th>
+                <td class="qscn-num">−{{value}}</td>
+                <td></td>
+            </tr>
+            {{/grade.penalties}}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row">{{#str}}finalgrade, qtype_scenario{{/str}}</th>
+                <td class="qscn-num">{{grade.fraction}}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+    {{#grade.fatalzero}}<p>{{#str}}fatalzeroapplied, qtype_scenario{{/str}}</p>{{/grade.fatalzero}}
+    {{/hasgrade}}
+    <h5 class="qscn-debrief-subheading">{{#str}}decisionaudit, qtype_scenario{{/str}}</h5>
+    {{#hassteps}}
+    <ol class="qscn-audit">
+        {{#steps}}
+        <li class="qscn-audit-step qscn-audit-{{level}}" data-qscn-verdict="{{verdict}}">
+            <div class="qscn-audit-head">
+                <span class="qscn-audit-number">{{number}}.</span>
+                <span class="qscn-audit-label">{{label}}{{#text}} <q>{{text}}</q>{{/text}}</span>
+                <span class="qscn-verdict qscn-verdict-{{level}}">{{verdicttext}}</span>
+            </div>
+            <p class="qscn-audit-meta">
+                {{leadsto}}
+                {{#deltas}}<span class="qscn-audit-delta">{{.}}</span>{{/deltas}}
+            </p>
+            {{#feedback}}<div class="qscn-audit-feedback">{{{feedback}}}</div>{{/feedback}}
+        </li>
+        {{/steps}}
+    </ol>
+    {{/hassteps}}
+    {{^hassteps}}
+    <p>{{#str}}debriefnosteps, qtype_scenario{{/str}}</p>
+    {{/hassteps}}
+    {{#hasundone}}
+    <h5 class="qscn-debrief-subheading">{{#str}}debriefundone, qtype_scenario{{/str}}</h5>
+    <ul class="qscn-undone">
+        {{#undone}}<li>{{.}}</li>{{/undone}}
+    </ul>
+    {{/hasundone}}
+</section>

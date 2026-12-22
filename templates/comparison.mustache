@@ -1,0 +1,105 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_scenario/comparison
+
+    The teacher's reference solution next to the student's path, with the critical actions the student missed.
+
+    Context variables required for this template:
+    * uniqid - Id prefix, unique on the page.
+    * hasreference - Whether the teacher gave a reference solution that reaches an ending.
+    * followed - Whether the student took exactly these actions.
+    * steps - Reference actions with number, label, text, milestone, taken, leadsto and formatted feedback.
+    * yours, reference - title, concluded, outcome (empty if marks are hidden) and message of how each path ended.
+    * resources, hasresources - Each resource with label and the text of yours and reference at the end.
+    * missed, hasmissed - Critical actions not taken, with label and formatted feedback.
+
+    Example context (json):
+    {
+        "uniqid": "qscn-1-1",
+        "hasreference": true, "followed": false,
+        "steps": [{
+            "number": 1, "label": "Read the system log", "text": "", "milestone": true, "taken": true,
+            "leadsto": "Led to: Disk is full", "feedback": "<p>Good start.</p>"
+        }],
+        "yours": {"title": "Service restored late", "concluded": true, "outcome": "60%", "message": ""},
+        "reference": {"title": "Service restored", "concluded": true, "outcome": "100%", "message": ""},
+        "hasresources": true,
+        "resources": [{"label": "Time", "yours": "50 of 60 min used", "reference": "20 of 60 min used"}],
+        "hasmissed": false, "missed": []
+    }
+}}
+<section class="qscn-comparison" aria-labelledby="qscn-comparison-{{uniqid}}">
+    <h4 class="qscn-debrief-heading" id="qscn-comparison-{{uniqid}}">{{#str}}comparison, qtype_scenario{{/str}}</h4>
+    {{^hasreference}}
+    <p>{{#str}}noreference, qtype_scenario{{/str}}</p>
+    {{/hasreference}}
+    {{#hasreference}}
+    {{#followed}}<p class="qscn-comparison-followed">{{#str}}followedreference, qtype_scenario{{/str}}</p>{{/followed}}
+    <table class="generaltable qscn-comparison-summary">
+        <caption>{{#str}}comparisonsummary, qtype_scenario{{/str}}</caption>
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">{{#str}}yourpath, qtype_scenario{{/str}}</th>
+                <th scope="col">{{#str}}referencepath, qtype_scenario{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">{{#str}}endedin, qtype_scenario{{/str}}</th>
+                <td>{{yours.title}}{{#yours.outcome}} ({{yours.outcome}}){{/yours.outcome}}</td>
+                <td>{{reference.title}}{{#reference.outcome}} ({{reference.outcome}}){{/reference.outcome}}</td>
+            </tr>
+            {{#resources}}
+            <tr>
+                <th scope="row">{{label}}</th>
+                <td>{{yours}}</td>
+                <td>{{reference}}</td>
+            </tr>
+            {{/resources}}
+        </tbody>
+    </table>
+    <h5 class="qscn-debrief-subheading">{{#str}}referencesteps, qtype_scenario{{/str}}</h5>
+    <ol class="qscn-audit">
+        {{#steps}}
+        <li class="qscn-audit-step {{#taken}}qscn-audit-success{{/taken}}{{^taken}}qscn-audit-neutral{{/taken}}" data-qscn-taken="{{#taken}}1{{/taken}}{{^taken}}0{{/taken}}">
+            <div class="qscn-audit-head">
+                <span class="qscn-audit-number">{{number}}.</span>
+                <span class="qscn-audit-label">{{label}}{{#text}} <q>{{text}}</q>{{/text}}</span>
+                {{#milestone}}<span class="qscn-verdict qscn-verdict-neutral">{{#str}}verdict_milestone, qtype_scenario{{/str}}</span>{{/milestone}}
+                {{#taken}}<span class="qscn-verdict qscn-verdict-success">{{#str}}youtookthis, qtype_scenario{{/str}}</span>{{/taken}}
+                {{^taken}}<span class="qscn-verdict qscn-verdict-warning">{{#str}}youskippedthis, qtype_scenario{{/str}}</span>{{/taken}}
+            </div>
+            <p class="qscn-audit-meta">{{leadsto}}</p>
+            {{#feedback}}<div class="qscn-audit-feedback">{{{feedback}}}</div>{{/feedback}}
+        </li>
+        {{/steps}}
+    </ol>
+    {{/hasreference}}
+    {{#hasmissed}}
+    <h5 class="qscn-debrief-subheading">{{#str}}missedmilestones, qtype_scenario{{/str}}</h5>
+    <ul class="qscn-missed">
+        {{#missed}}
+        <li>
+            <span class="qscn-audit-label">{{label}}</span>
+            {{#feedback}}<div class="qscn-audit-feedback">{{{feedback}}}</div>{{/feedback}}
+        </li>
+        {{/missed}}
+    </ul>
+    {{/hasmissed}}
+</section>

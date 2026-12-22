@@ -296,8 +296,10 @@ class Editor {
             marker.setAttribute('viewBox', '0 0 10 10');
             marker.setAttribute('refX', '9');
             marker.setAttribute('refY', '5');
-            marker.setAttribute('markerWidth', '7');
-            marker.setAttribute('markerHeight', '7');
+            // Fixed size, so that thick lines do not get huge heads.
+            marker.setAttribute('markerUnits', 'userSpaceOnUse');
+            marker.setAttribute('markerWidth', '14');
+            marker.setAttribute('markerHeight', '14');
             marker.setAttribute('orient', 'auto-start-reverse');
             const head = document.createElementNS(SVG, 'path');
             head.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');

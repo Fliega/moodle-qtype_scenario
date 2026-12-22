@@ -253,6 +253,12 @@ class qtype_scenario_question extends question_graded_automatically {
             $seen[] = $this->get_optimal_simulation();
         }
         $html = $this->graph->start->content;
+        if (count($seen) > 1) {
+            // The review explains every critical action, on the reference path or not.
+            foreach ($this->graph->milestones() as $edge) {
+                $html .= ' ' . $edge->feedback;
+            }
+        }
         foreach (array_filter($seen) as $simulation) {
             foreach ($simulation->get_steps() as $step) {
                 $html .= ' ' . $step->edge->feedback . ' ' . $step->node->content;
