@@ -62,6 +62,19 @@ const SVG = 'http://www.w3.org/2000/svg';
 
 const region = (root, name) => root.querySelector(`[data-qscn-region="${name}"]`);
 const list = (value) => (Array.isArray(value) ? value : []);
+
+/**
+ * Text as HTML, for dialogues that show their message as markup.
+ *
+ * @param {string} text Plain text.
+ * @returns {string}
+ */
+const escapeText = (text) => {
+    const holder = document.createElement('div');
+    holder.textContent = text;
+    return holder.innerHTML;
+};
+
 const isTerminal = (node) => ENDINGS.includes(node?.type);
 
 /**
@@ -612,7 +625,7 @@ class Editor {
         try {
             await Notification.deleteCancelPromise(
                 getString(isNode ? 'deletestate' : 'deleteaction', 'qtype_scenario'),
-                getString('deleteconfirm', 'qtype_scenario', name),
+                getString('deleteconfirm', 'qtype_scenario', escapeText(name)),
                 getString('delete', 'core'),
             );
         } catch (error) {

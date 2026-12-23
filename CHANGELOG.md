@@ -2,6 +2,14 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.1
+
+### Security
+
+- The web service for steps no longer returns the type of the last action. It told students during the attempt whether an
+  action was critical, harmful or fatal, although the page never showed it.
+- The dialogue for deleting a state or an action shows its name as plain text.
+
 ## 1.0.0
 
 First stable release.
