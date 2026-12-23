@@ -21,14 +21,14 @@ namespace qtype_scenario\local;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
-use qtype_scenario\graph\edge;
 use qtype_scenario\graph\meter;
 use qtype_scenario\graph\node;
 
 /**
  * What the student sees of a scenario after an action: the current state, the actions offered and the meters.
  *
- * Holds nothing the student has not reached. Typed actions are not listed, because their labels could give the answer away.
+ * Holds nothing the student has not reached. Typed actions are not listed, because their labels could give the answer away,
+ * and the last action comes without its type, because that would tell whether it was right.
  *
  * @package    qtype_scenario
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -87,7 +87,6 @@ final class play_state {
             'lastaction' => [
                 'label' => $last ? $question->fill_in($last->edge->label) : '',
                 'text' => $last ? $last->text : '',
-                'type' => $last ? $last->edge->type : edge::TYPE_NORMAL,
                 'feedback' => $last ? $this->format($last->edge->feedback) : '',
             ],
             'actions' => $actions,
@@ -205,7 +204,6 @@ final class play_state {
             'lastaction' => new external_single_structure([
                 'label' => new external_value(PARAM_TEXT, 'Label of the last action, empty at the start'),
                 'text' => new external_value(PARAM_TEXT, 'Text the student typed for it'),
-                'type' => new external_value(PARAM_ALPHA, 'normal, milestone, harm or fatal'),
                 'feedback' => new external_value(PARAM_RAW, 'Formatted HTML'),
             ]),
             'actions' => new external_multiple_structure(new external_single_structure([

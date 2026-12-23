@@ -60,7 +60,9 @@ final class submit_step_test extends \advanced_testcase {
         $this->assertSame('running', $result['status']);
         $this->assertSame('logs', $result['state']['key']);
         $this->assertSame(['rotate', 'reboot'], array_column($result['actions'], 'key'));
-        $this->assertSame('milestone', $result['lastaction']['type']);
+        // Whether the action was right is not said during the attempt, only the feedback the author wrote.
+        $this->assertSame(['label', 'text', 'feedback'], array_keys($result['lastaction']));
+        $this->assertStringNotContainsString('milestone', json_encode($result));
         $this->assertNotSame('', $result['lastaction']['feedback']);
         $this->assertFalse($result['acceptstext']);
         $this->assertEquals(10.0, $result['meters'][0]['value']);
