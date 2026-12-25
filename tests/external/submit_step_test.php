@@ -105,13 +105,20 @@ final class submit_step_test extends \advanced_testcase {
         $quba = $this->make_preview();
         $sequencecheck = $quba->get_question_attempt(1)->get_sequence_check_count();
 
-        foreach ([['take', 'rotate'], ['take', ''], ['undo', ''], ['text', '', 'anything']] as $request) {
+        foreach ([['take', 'rotate'], ['take', ''], ['undo', '']] as $request) {
             try {
                 $this->call($quba, $sequencecheck, ...$request);
                 $this->fail('Refused action ' . implode(' ', $request) . ' was accepted.');
             } catch (\moodle_exception $e) {
                 $this->assertSame('actionnotpossible', $e->errorcode);
             }
+        }
+        // A typed answer without a match has its own message, because the page does not have to be loaded again.
+        try {
+            $this->call($quba, $sequencecheck, 'text', '', 'anything');
+            $this->fail('A typed answer without a match was accepted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('textnotunderstood', $e->errorcode);
         }
         $this->assertNull(\question_engine::load_questions_usage_by_activity($quba->get_id())
             ->get_question_attempt(1)->get_last_qt_var('path'));
@@ -126,6 +133,28 @@ final class submit_step_test extends \advanced_testcase {
 
         $this->expectExceptionMessage(get_string('outofdate', 'qtype_scenario'));
         $this->call($quba, $sequencecheck, 'take', 'rotate');
+    }
+
+    public function test_plain_text_with_html_signs(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $graph = json_decode(\qtype_scenario\graph\starter::graph()->to_json(), true);
+        $graph['resources'][0]['label'] = 'Time <60';
+        $graph['nodes'][1]['title'] = 'SpO2 <92 %';
+        $keys = array_flip(array_column($graph['edges'], 'key'));
+        $graph['edges'][$keys['readlogs']]['label'] = 'Flow <4 l & more';
+        $graph['edges'][$keys['readlogs']]['pattern'] = '*n<30*';
+        $graph['edges'][$keys['rotate']]['label'] = 'Give <b>oxygen</b>';
+        $quba = $this->make_preview(['scenario' => json_encode($graph)]);
+
+        $text = 'n<30 & <b>größer</b> "光"';
+        $result = $this->call($quba, $quba->get_question_attempt(1)->get_sequence_check_count(), 'text', '', $text);
+        $this->assertSame('logs', $result['state']['key']);
+        $this->assertSame('SpO2 <92 %', $result['state']['title']);
+        $this->assertSame($text, $result['lastaction']['text']);
+        $this->assertSame('Flow <4 l & more', $result['lastaction']['label']);
+        $this->assertContains('Give <b>oxygen</b>', array_column($result['actions'], 'label'));
+        $this->assertSame('Time <60', $result['meters'][0]['label']);
     }
 
     public function test_unknown_action_is_refused(): void {

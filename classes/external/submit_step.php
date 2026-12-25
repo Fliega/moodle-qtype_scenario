@@ -70,7 +70,7 @@ final class submit_step extends external_api {
             'sequencecheck' => new external_value(PARAM_INT, 'Sequence check of the page the student acted on'),
             'action' => new external_value(PARAM_ALPHA, 'take, text or undo'),
             'edgekey' => new external_value(PARAM_ALPHANUMEXT, 'Key of the action to take', VALUE_DEFAULT, ''),
-            'text' => new external_value(PARAM_TEXT, 'Typed answer', VALUE_DEFAULT, ''),
+            'text' => new external_value(PARAM_RAW, 'Typed answer as plain text', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -154,6 +154,10 @@ final class submit_step extends external_api {
             self::ACTION_TEXT => $text !== '' && $simulation->take_text($text),
             self::ACTION_UNDO => $simulation->undo(),
         };
+        if (!$done && $wasrunning && $action === self::ACTION_TEXT) {
+            // The page is up to date, so it must not be reloaded: that would lose the text and other unsaved answers.
+            throw new \moodle_exception('textnotunderstood', 'qtype_scenario');
+        }
         if (!$done) {
             throw new \moodle_exception('actionnotpossible', 'qtype_scenario');
         }

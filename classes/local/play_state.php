@@ -187,6 +187,8 @@ final class play_state {
     /**
      * Description of {@see export()} for the web service.
      *
+     * Labels, titles and units are plain text, escaped by the templates. PARAM_TEXT would refuse one such as "SpO2 <92 %".
+     *
      * @return external_single_structure
      */
     public static function structure(): external_single_structure {
@@ -198,27 +200,27 @@ final class play_state {
             'canundo' => new external_value(PARAM_BOOL, 'Whether the last action can be taken back'),
             'state' => new external_single_structure([
                 'key' => new external_value(PARAM_ALPHANUMEXT, 'Key of the current state'),
-                'title' => new external_value(PARAM_TEXT, 'Title'),
+                'title' => new external_value(PARAM_RAW, 'Title'),
                 'content' => new external_value(PARAM_RAW, 'Formatted HTML'),
             ]),
             'lastaction' => new external_single_structure([
-                'label' => new external_value(PARAM_TEXT, 'Label of the last action, empty at the start'),
-                'text' => new external_value(PARAM_TEXT, 'Text the student typed for it'),
+                'label' => new external_value(PARAM_RAW, 'Label of the last action, empty at the start'),
+                'text' => new external_value(PARAM_RAW, 'Text the student typed for it'),
                 'feedback' => new external_value(PARAM_RAW, 'Formatted HTML'),
             ]),
             'actions' => new external_multiple_structure(new external_single_structure([
                 'key' => new external_value(PARAM_ALPHANUMEXT, 'Key of the action'),
-                'label' => new external_value(PARAM_TEXT, 'Label'),
+                'label' => new external_value(PARAM_RAW, 'Label'),
             ])),
             'acceptstext' => new external_value(PARAM_BOOL, 'Whether a typed answer can trigger an action'),
             'meters' => new external_multiple_structure(new external_single_structure([
                 'key' => new external_value(PARAM_ALPHANUMEXT, 'Key of the resource'),
-                'label' => new external_value(PARAM_TEXT, 'Label'),
-                'unit' => new external_value(PARAM_TEXT, 'Unit'),
+                'label' => new external_value(PARAM_RAW, 'Label'),
+                'unit' => new external_value(PARAM_RAW, 'Unit'),
                 'kind' => new external_value(PARAM_ALPHA, 'pool or counter'),
                 'value' => new external_value(PARAM_FLOAT, 'Value shown'),
                 'limit' => new external_value(PARAM_FLOAT, 'Limit'),
-                'text' => new external_value(PARAM_TEXT, 'Value, limit and unit as shown'),
+                'text' => new external_value(PARAM_RAW, 'Value, limit and unit as shown'),
                 'percent' => new external_value(PARAM_INT, 'Value shown as a percentage of the limit'),
                 'level' => new external_value(PARAM_ALPHA, 'ok, warning or danger'),
                 'leveltext' => new external_value(PARAM_TEXT, 'The level in words, for screen readers'),
