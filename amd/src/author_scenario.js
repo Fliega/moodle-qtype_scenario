@@ -294,6 +294,7 @@ class Editor {
             shapes.push(this.edgeShape(edge, from, to, index, optimal.has(String(edge.key))));
         });
         svg.replaceChildren(...shapes);
+        clearLabels(svg, [...boxes.values()]);
     }
 
     /**
@@ -974,6 +975,32 @@ const arrowPath = (edge, from, to, index) => {
         labelX: (sx + 2 * cx + ex) / 4,
         labelY: (sy + 2 * cy + ey) / 4 - 4,
     };
+};
+
+/**
+ * Move the names of actions that would disappear behind a state to the free space above or below it.
+ *
+ * @param {SVGSVGElement} svg Arrows with their labels.
+ * @param {Array<Object>} boxes Boxes of the states.
+ */
+const clearLabels = (svg, boxes) => {
+    const placed = [];
+    svg.querySelectorAll('.qscn-edge-label').forEach((label) => {
+        const {x, y, width, height} = label.getBBox();
+        const covers = (box, top) => x + 4 < box.x + box.w && x + width - 4 > box.x &&
+            top < box.y + box.h && top + height > box.y;
+        const behind = boxes.filter((box) => covers(box, y));
+        let top = y;
+        if (behind.length) {
+            const above = Math.min(...behind.map((box) => box.y)) - height - 2;
+            const below = Math.max(...behind.map((box) => box.y + box.h)) + 2;
+            const others = [...boxes, ...placed];
+            top = [above, below, above - height, below + height]
+                .find((place) => place >= 0 && !others.some((box) => covers(box, place))) ?? y;
+            label.setAttribute('y', String(Number(label.getAttribute('y')) + top - y));
+        }
+        placed.push({x, y: top, w: width, h: height});
+    });
 };
 
 /**

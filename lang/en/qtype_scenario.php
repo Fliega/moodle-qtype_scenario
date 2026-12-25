@@ -332,6 +332,7 @@ $string['template_spill_warn'] = 'Warn everyone and clear the area';
 $string['template_spill_warn_feedback'] = 'People first.';
 $string['template_spill_wipe'] = 'Wipe it up with a paper towel';
 $string['template_spill_wipe_feedback'] = 'Never touch an unknown chemical without protection.';
+$string['textnotunderstood'] = 'Your answer does not lead to an action here. Try other words or choose an action.';
 $string['typedanswer'] = 'Or type what you do or say';
 $string['undo'] = 'Take back the last action';
 $string['undopenalized'] = 'Take back the last action (with a penalty)';

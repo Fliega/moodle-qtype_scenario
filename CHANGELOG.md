@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.2
+
+- Typed answers and labels may contain text such as "SpO2 <92 %". The step was refused before.
+- A typed answer that fits no action shows a message and stays on the page. The page was reloaded before, and the text was lost.
+- Layout: names of actions on the map of the author no longer disappear behind the boxes.
+
 ## 1.0.1
 
 ### Security
