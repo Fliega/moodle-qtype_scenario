@@ -72,6 +72,8 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-09 Export the category as Moodle XML and import it elsewhere. The preview works. (automatic)
 - [ ] TP-10 Open an attempt, a review and the form with 390 pixels width. Nothing is cut off, the map scrolls.
 - [ ] TP-11 The same pages in the dark theme, with a look at the browser console. No errors of the plugin.
+- [ ] TP-73 On Moodle 4.5, switch JavaScript off and open the form. The scenario is shown as text in a fixed-width font.
+  Switch it on again: the attempt, the review and the map look the same as on Moodle 5.3.
 
 ## Playing, as a student
 

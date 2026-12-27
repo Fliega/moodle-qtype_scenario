@@ -24,6 +24,7 @@ All notable changes to this plugin are documented here.
 - Existing questions are not changed. If one was made from a template, or has keys such as `right`, please check the order
   and the keys of its actions. Once students have answered it, change only the order: a regrade is refused after a key has
   changed.
+- On Moodle 4.5, the field with the scenario as text, which is shown when JavaScript is off, had no fixed-width font.
 
 ## 1.0.2
 
