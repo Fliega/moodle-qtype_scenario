@@ -12,9 +12,10 @@ All notable changes to this plugin are documented here.
 - In a quiz with sequential navigation, a student could continue a scenario on an earlier page in a second window. This is
   refused now, as the quiz does for all other answers.
 - When the check of a scenario fails, the reason appears next to the map. Before, a dialogue opened after every change.
-- Regrading with a version in which an action was removed, leads elsewhere or has other conditions, effects or accepted
-  answers is refused with an explanation. Before, the paths of the students were cut at this action and they lost marks. It
-  is also refused when the new version allows less going back, or has new values in its case profiles.
+- Regrading is refused, with an explanation, when the paths of the students could stop or end at another place in the new
+  version: an action was removed or works differently, the scenario starts elsewhere, going back is more restricted, or
+  resources can run out earlier. Before, the paths were cut and the students lost marks. The rules are listed in
+  `docs/scenario-definition.md`. The other questions and attempts of the quiz are still regraded.
 
 ## 1.0.2
 

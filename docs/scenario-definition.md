@@ -44,9 +44,22 @@ A scenario can have up to 200 states and 1000 actions, and its definition can be
 
 ## Changing a question that has attempts
 
-Regrading plays the recorded actions of each student again in the new version. Texts, outcomes, costs, penalties, the type
-of an action and the optimal path can be changed, and actions and states can be added.
+Regrading plays the recorded actions of each student again in the new version. Texts, outcomes, penalties, weights, the
+optimal amount of a resource and the optimal path can be changed. Actions, states and profiles can be added.
 
-Moodle refuses the regrade when an action was removed or leads to another state, when its conditions, effects or pattern
-changed, when a new typed action comes before an existing one in the same state, when going back is more restricted than
-before, or when the case profiles have new values. The attempts then keep the version they were made with.
+Moodle refuses to regrade a question, with the reason, when paths could stop or end at another place:
+
+- The scenario starts in another state.
+- An action was removed or leads to another state, or its conditions, effects or pattern changed. This also applies to
+  actions the student did not take.
+- An action or the state it leads to now ends the scenario, or no longer ends it (type `fatal`, types of endings).
+- A new typed action comes before an existing one in the same state.
+- Going back is more restricted than before.
+- A resource can run out earlier in the mode with limited resources: the mode was switched on, a limit is lower, a cost is
+  higher, or there is a new resource. In the other modes costs and limits can be changed freely.
+- The case profiles have new values.
+
+The question then keeps its version and its mark in this attempt. The other questions and attempts of the quiz are
+regraded.
+
+If a limit is raised or limited resources are switched off, attempts that ran out of a resource stay where they ended.

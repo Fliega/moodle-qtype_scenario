@@ -51,7 +51,7 @@ All paths are in `tests/real/sample_data.php`.
 | What | Command | Passed when |
 |---|---|---|
 | Unit tests | `vendor/bin/phpunit --testsuite qtype_scenario_testsuite` | no failures, no deprecations |
-| One test | `vendor/bin/phpunit --filter test_regrade_with_another_version` | no failures |
+| One test | `vendor/bin/phpunit --filter test_regrade_of_a_quiz` | no failures |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@qtype_scenario` | all scenarios pass |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 question/type/scenario` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
@@ -138,9 +138,15 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-61 As `...tutor`, the reports list only the own group. As `...nogroup`, they show no students.
 - [ ] TP-62 Rename an action, change an outcome, add an action, then regrade. Only the marks for this outcome change.
   (automatic)
-- [ ] TP-63 Remove an action or let it lead elsewhere, then regrade. The regrade is refused and names the action.
-  (automatic)
+- [ ] TP-63 Remove an action, let it lead elsewhere or make it catastrophic, then regrade. The regrade is refused and names
+  the action, also when nobody took it. (automatic)
 - [ ] TP-64 Change "Going back" from allowed to not allowed and regrade. Refused. (automatic)
+- [ ] TP-69 Lower the limit of a resource in Case 3 and regrade. Refused. Raise it and regrade. The marks for efficiency
+  follow the new limit. (automatic)
+- [ ] TP-70 Make one attempt, then remove an action, make a second attempt, change an outcome and regrade all. The first
+  attempt keeps its mark and is listed with the reason, the second one follows the new outcome. (automatic)
+- [ ] TP-71 Give an action the text `Restart <b>now`, make an attempt, remove the action and regrade. The message shows the
+  text with its signs. (automatic)
 - [ ] TP-65 Duplicate the quiz. The copy has 9 questions and no attempts.
 - [ ] TP-66 Back up the course with users and restore it twice. Attempts, marks and paths are the same. (automatic)
 - [ ] TP-67 Reset the course with "Remove all quiz attempts". The questions still work.

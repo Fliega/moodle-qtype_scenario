@@ -69,9 +69,10 @@ of the quiz determine what students see afterwards.
 
 | What | How much, version 1.0.3 |
 | --- | --- |
-| Unit tests | 297 tests with 1,281 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
+| Unit tests | 381 tests with 1,794 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
 | Browser tests | 7 scenarios with 146 steps in Chrome on Moodle 5.3, with accessibility checks |
 | Grading | 12,726 states of 3,000 random scenarios compared with a separate calculation |
+| Regrading after changes | 10,174 random changes that a regrade accepts, six random paths each: no path was cut or ended elsewhere |
 | Trial with realistic data | 300 students, 9 scenarios of all four modes, the largest with 200 states and 990 actions, 18,780 actions, 2,700 marks compared with marks calculated by hand; regrading, backup and two restores, copy, course reset, deletion of personal data |
 | Load | 60 students take an action at the same moment: median 0.8 seconds |
 | Outages | Server refuses, answers after 6 seconds or not at all, ended session, second window, repeated clicks |
