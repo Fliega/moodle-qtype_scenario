@@ -37,7 +37,9 @@
 {{#optimal}}<p class="small qscn-inspector-optimal">{{#str}}inoptimalpath, qtype_scenario{{/str}}</p>{{/optimal}}
 <div class="mb-2">
     <label for="{{id}}-key">{{#str}}fieldkey, qtype_scenario{{/str}}</label>
-    <input type="text" id="{{id}}-key" class="form-control form-control-sm" data-qscn-field="key" data-qscn-format="key" maxlength="50" spellcheck="false">
+    <input type="text" id="{{id}}-key" class="form-control form-control-sm" data-qscn-field="key" data-qscn-format="key" maxlength="50" spellcheck="false"
+        aria-describedby="{{id}}-key-help">
+    <small id="{{id}}-key-help" class="form-text">{{#str}}fieldkey_help, qtype_scenario{{/str}}</small>
 </div>
 <div class="mb-2">
     <label for="{{id}}-label">{{#str}}fieldlabel, qtype_scenario{{/str}}</label>

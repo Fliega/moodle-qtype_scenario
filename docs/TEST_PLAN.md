@@ -129,6 +129,10 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
   says why it could not be checked. (automatic)
 - [ ] TP-56 Give a profile a value and use it as `{{name}}` in a title, an action and a feedback. Two attempts show the
   values of two profiles. (automatic)
+- [ ] TP-59 Preview Cases 1 to 4 and always take the first action offered, then always the last one. Neither earns full marks.
+  In Case 4, type "I am sorry" first. (automatic)
+- [ ] TP-72 Start Case 1 and look for `data-qscn-edge` in the page source. The keys say no more than the actions. In the
+  editor, select an action: the text below the key says that students can see it. (automatic for the keys)
 - [ ] TP-57 Save every question without a change and compare the XML export before and after. No difference.
 - [ ] TP-58 Open the form as `...tutor` and as a student. Both are refused.
 

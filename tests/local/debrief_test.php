@@ -91,7 +91,7 @@ final class debrief_test extends \advanced_testcase {
 
     public function test_fatal_action_and_missed_milestone(): void {
         $this->resetAfterTest();
-        $debrief = $this->debrief(['wipe']);
+        $debrief = $this->debrief(['reinstall']);
         $this->assertSame([debrief::VERDICT_FATAL], self::verdicts($debrief));
         $this->assertSame('danger', $debrief->audit()[0]['level']);
         $missed = $debrief->missed_milestones();

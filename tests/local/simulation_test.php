@@ -63,7 +63,7 @@ final class simulation_test extends \advanced_testcase {
 
     public function test_only_possible_actions_are_taken(): void {
         $simulation = new simulation(starter::graph(), modes::DIAGNOSTIC, modes::BACKTRACK_STRICT);
-        $this->assertSame(['readlogs', 'wipe'], array_keys($simulation->get_available_edges()));
+        $this->assertSame(['reinstall', 'readlogs'], array_keys($simulation->get_available_edges()));
         $this->assertFalse($simulation->take('rotate'));
         $this->assertTrue($simulation->take('readlogs'));
         $this->assertFalse($simulation->undo());
@@ -149,7 +149,7 @@ final class simulation_test extends \advanced_testcase {
     public function test_going_back_after_the_end(): void {
         foreach ([modes::BACKTRACK_FREE => true, modes::BACKTRACK_PENALIZED => false] as $mode => $expected) {
             $simulation = new simulation(starter::graph(), modes::DIAGNOSTIC, $mode);
-            $simulation->take('wipe');
+            $simulation->take('reinstall');
             $this->assertSame(simulation::STATUS_FATAL, $simulation->get_status());
             $this->assertSame($expected, $simulation->undo());
         }

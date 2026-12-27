@@ -45,16 +45,7 @@ final class starter {
             ],
             [
                 new edge(
-                    key: 'readlogs',
-                    from: 'start',
-                    to: 'logs',
-                    label: $text('readlogs'),
-                    type: edge::TYPE_MILESTONE,
-                    costs: ['time' => 10.0],
-                    feedback: $html('readlogs_feedback')
-                ),
-                new edge(
-                    key: 'wipe',
+                    key: 'reinstall',
                     from: 'start',
                     to: 'lost',
                     label: $text('wipe'),
@@ -62,6 +53,15 @@ final class starter {
                     costs: ['time' => 5.0],
                     penalty: 0.5,
                     feedback: $html('wipe_feedback')
+                ),
+                new edge(
+                    key: 'readlogs',
+                    from: 'start',
+                    to: 'logs',
+                    label: $text('readlogs'),
+                    type: edge::TYPE_MILESTONE,
+                    costs: ['time' => 10.0],
+                    feedback: $html('readlogs_feedback')
                 ),
                 new edge(
                     key: 'rotate',

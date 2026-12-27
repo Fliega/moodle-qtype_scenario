@@ -69,7 +69,7 @@ of the quiz determine what students see afterwards.
 
 | What | How much, version 1.0.3 |
 | --- | --- |
-| Unit tests | 381 tests with 1,794 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
+| Unit tests | 432 tests with 2,037 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
 | Browser tests | 7 scenarios with 146 steps in Chrome on Moodle 5.3, with accessibility checks |
 | Grading | 12,726 states of 3,000 random scenarios compared with a separate calculation |
 | Regrading after changes | 10,174 random changes that a regrade accepts, six random paths each: no path was cut or ended elsewhere |

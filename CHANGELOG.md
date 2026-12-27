@@ -16,6 +16,14 @@ All notable changes to this plugin are documented here.
   version: an action was removed or works differently, the scenario starts elsewhere, going back is more restricted, or
   resources can run out earlier. Before, the paths were cut and the students lost marks. The rules are listed in
   `docs/scenario-definition.md`. The other questions and attempts of the quiz are still regraded.
+- In the starter scenario and in the templates, the best action was always the first one in the list. Its place is mixed
+  now, and the help of the editor says that students see the actions in the order of the author.
+- Students can see the keys of the actions in the page source. Some keys of the starter scenario and the templates said
+  more than the action itself, such as `wipe` for "Reinstall the server". They are neutral now, and the editor says next
+  to the field that keys are visible.
+- Existing questions are not changed. If one was made from a template, or has keys such as `right`, please check the order
+  and the keys of its actions. Once students have answered it, change only the order: a regrade is refused after a key has
+  changed.
 
 ## 1.0.2
 

@@ -11,6 +11,12 @@ edits the resources, the case profiles and the optimal path.
 The JSON view shows the same scenario as text, and scenarios can be imported and exported as JSON files. Without
 JavaScript, the JSON field is edited directly.
 
+Students see the actions of a state in the order of the list `edges`; nothing is shuffled. A new action is added at the
+end. Do not always put the best action first, and change the order in the JSON view if needed.
+
+Students can see the keys of the actions in the page source, so a key such as `right` or `mistake` gives the solution
+away. Keys that the map suggests, such as `action5`, are neutral.
+
 New questions start with a small working example. Four templates, one for each simulation mode, can replace it.
 
 ## Checks

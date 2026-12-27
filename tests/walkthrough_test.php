@@ -272,7 +272,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
             'now catastrophic' => ['regradeaction', 'Rotate', fn(array &$data) => $data['edges'][2]['type'] = 'fatal'],
             'no longer catastrophic' => [
                 'regradeaction', get_string('starter_wipe', 'qtype_scenario'),
-                fn(array &$data) => $data['edges'][1]['type'] = 'harm',
+                fn(array &$data) => $data['edges'][0]['type'] = 'harm',
             ],
             'state is no ending now' => ['regradeaction', 'Rotate', function (array &$data): void {
                 $data['nodes'][2]['type'] = 'decision';
@@ -290,7 +290,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
                 'regraderesources', null, fn(array &$data) => $data['resources'][0]['limit'] = 20, $resource, $resource,
             ],
             'higher cost' => [
-                'regraderesources', null, fn(array &$data) => $data['edges'][0]['costs']['time'] = 60, $resource, $resource,
+                'regraderesources', null, fn(array &$data) => $data['edges'][1]['costs']['time'] = 60, $resource, $resource,
             ],
             'going back costs more' => [
                 'regraderesources', null, fn(array &$data) => $data['resources'][0]['backtrackcost'] = 60, $resource, $resource,
@@ -469,7 +469,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
 
     public function test_debrief_explains_zero_grade_and_missed_actions(): void {
         $this->start([], 1, ['fatalzero' => 1]);
-        $this->act(['wipe']);
+        $this->act(['reinstall']);
         $this->finish();
         $this->check_current_mark(0);
         $this->render();
@@ -559,7 +559,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->start();
         $this->render();
         $this->assertStringContainsString('data-qscn-edge="readlogs"', $this->currentoutput);
-        $this->assertStringContainsString('data-qscn-edge="wipe"', $this->currentoutput);
+        $this->assertStringContainsString('data-qscn-edge="reinstall"', $this->currentoutput);
         $this->assertStringContainsString('aria-keyshortcuts="2"', $this->currentoutput);
         $this->assertStringNotContainsString('data-qscn-action="undo"', $this->currentoutput);
         $this->assertStringNotContainsString('data-qscn-region="typed"', $this->currentoutput);

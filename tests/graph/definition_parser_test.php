@@ -50,14 +50,14 @@ final class definition_parser_test extends \advanced_testcase {
      */
     public static function broken_provider(): array {
         return [
-            'unknown target' => [['edges', 0, 'to'], 'nowhere', 'erroredgenode', 'readlogs'],
+            'unknown target' => [['edges', 1, 'to'], 'nowhere', 'erroredgenode', 'readlogs'],
             'from an ending' => [['edges', 2, 'from'], 'lost', 'erroredgefromending', 'rotate'],
-            'unknown resource' => [['edges', 0, 'costs'], ['money' => 5], 'erroredgeresource', 'readlogs'],
+            'unknown resource' => [['edges', 1, 'costs'], ['money' => 5], 'erroredgeresource', 'readlogs'],
             'no start' => [['nodes', 0, 'type'], 'decision', 'errorstartnode', null],
             'optimal amount above limit' => [['resources', 0, 'optimal'], 99, 'errorresourcelimit', 'time'],
             'disconnected solution' => [['optimalpath'], ['rotate'], 'erroroptimalpath', 'rotate'],
-            'bad condition' => [['edges', 0, 'conditions'], [['var' => 'a', 'op' => '~']], 'errorcondition', 'readlogs'],
-            'bad effect' => [['edges', 0, 'effects'], ['add' => ['trust' => 'x']], 'erroreffect', 'readlogs'],
+            'bad condition' => [['edges', 1, 'conditions'], [['var' => 'a', 'op' => '~']], 'errorcondition', 'readlogs'],
+            'bad effect' => [['edges', 1, 'effects'], ['add' => ['trust' => 'x']], 'erroreffect', 'readlogs'],
             'list expected' => [['optimalpath'], 'rotate', 'errorlist', 'optimalpath'],
             'different profiles' => [
                 ['profiles'],

@@ -31,22 +31,22 @@ class qtype_scenario_sample_data {
         1 => [
             'right' => [['readlogs', 'rotate'], 1.0],
             'partly' => [['readlogs', 'reboot'], 0.65],
-            'wrong' => [['wipe'], 0.0],
+            'wrong' => [['reinstall'], 0.0],
         ],
         2 => [
-            'right' => [['warn', 'protect', 'report'], 1.0],
-            'partly' => [['warn', 'protect', 'sink'], 0.425],
+            'right' => [['warn', 'gloves', 'report'], 1.0],
+            'partly' => [['warn', 'gloves', 'sink'], 0.425],
             'wrong' => [['wipe'], 0.0],
         ],
         3 => [
-            'right' => [['measure', 'treat'], 1.0],
-            'partly' => [['scan', '<', 'history', 'history', 'measure', 'treat'], 0.8080286],
+            'right' => [['measure', 'glucose'], 1.0],
+            'partly' => [['scan', '<', 'history', 'history', 'measure', 'glucose'], 0.8080286],
             'wrong' => [['scan', 'scan', 'scan'], 0.0],
         ],
         4 => [
-            'right' => [['=I am so sorry & <b>ashamed</b>, it took <3 weeks!', 'ask', 'offer'], 1.0],
-            'partly' => [['blame', '=Please excuse me', 'refund'], 0.275],
-            'wrong' => [['blame', 'insist'], 0.0],
+            'right' => [['=I am so sorry & <b>ashamed</b>, it took <3 weeks!', 'ask', 'express'], 1.0],
+            'partly' => [['courier', '=Please excuse me', 'refund'], 0.275],
+            'wrong' => [['courier', 'repeat'], 0.0],
         ],
         5 => [
             'right' => [['toarchive', 'takekey', 'back', 'open', 'finish'], 1.0],
