@@ -26,12 +26,12 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import {markFormChangedFromNode} from 'core_form/changechecker';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
+import {request as callService} from 'qtype_scenario/request';
 
 /** Size of a state on the map, in pixels. */
 const NODE_WIDTH = 176;
@@ -868,23 +868,24 @@ class Editor {
             return Number.isFinite(value) ? value : fallback;
         };
         try {
-            const result = await Promise.resolve(Ajax.call([{
-                methodname: 'qtype_scenario_check_scenario',
-                args: {
-                    contextid: this.contextId,
-                    scenario: this.field.value,
-                    scenariomode: document.getElementById('id_scenariomode')?.value || 'diagnostic',
-                    weightoutcome: number('id_weightoutcome', 0.5),
-                    weightmilestones: number('id_weightmilestones', 0.3),
-                    weightefficiency: number('id_weightefficiency', 0.2),
-                    repeatpenalty: number('id_repeatpenalty', 0),
-                },
-            }])[0]);
+            const result = await callService('qtype_scenario_check_scenario', {
+                contextid: this.contextId,
+                scenario: this.field.value,
+                scenariomode: document.getElementById('id_scenariomode')?.value || 'diagnostic',
+                weightoutcome: number('id_weightoutcome', 0.5),
+                weightmilestones: number('id_weightmilestones', 0.3),
+                weightefficiency: number('id_weightefficiency', 0.2),
+                repeatpenalty: number('id_repeatpenalty', 0),
+            });
             if (request === this.checkRequest) {
                 await this.showCheck(result);
             }
         } catch (error) {
-            Notification.exception(error);
+            // The check runs after every change, so a dialogue would interrupt the author again and again.
+            if (request === this.checkRequest) {
+                const message = this.strings.checkfailed.replace('{$a}', () => escapeText(error?.message ?? ''));
+                await this.showCheck({errors: [message], warnings: [], notices: []});
+            }
         } finally {
             pending.resolve();
         }
@@ -1136,7 +1137,8 @@ export const init = async(rootId, fieldId, contextId) => {
     root.dataset.qscnReady = '1';
     const pending = new Pending('qtype_scenario/author_scenario:init');
     const keys = ['jsonunreadable', 'newstate', 'newending', 'newaction', 'added', 'deleted', 'imported', 'importjson',
-        'showitem', 'nodetype_start', 'nodetype_decision', 'nodetype_end_good', 'nodetype_end_partial', 'nodetype_end_fail'];
+        'showitem', 'checkfailed', 'nodetype_start', 'nodetype_decision', 'nodetype_end_good', 'nodetype_end_partial',
+        'nodetype_end_fail'];
     const texts = await getStrings(keys.map((key) => ({key, component: 'qtype_scenario', param: '{$a}'})));
     const strings = Object.fromEntries(keys.map((key, index) => [key, texts[index]]));
     strings.show = strings.showitem;

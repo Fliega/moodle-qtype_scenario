@@ -69,7 +69,7 @@ final class attempt_access {
         }
 
         match ($this->quba->get_owning_component()) {
-            'mod_quiz' => $this->require_quiz_attempt_open(),
+            'mod_quiz' => $this->require_quiz_attempt_open($slot),
             'core_question_preview' => $this->require_own_preview($qa),
             default => throw new \moodle_exception('unsupportedusage', 'qtype_scenario'),
         };
@@ -83,9 +83,10 @@ final class attempt_access {
     /**
      * The quiz attempt must belong to the user, be in progress, be within its time and pass the quiz access rules.
      *
+     * @param int $slot Slot of the scenario.
      * @throws \moodle_exception
      */
-    private function require_quiz_attempt_open(): void {
+    private function require_quiz_attempt_open(int $slot): void {
         global $USER;
         $attemptobj = quiz_attempt::create_from_usage_id($this->quba->get_id());
         if ((int)$attemptobj->get_userid() !== (int)$USER->id) {
@@ -93,6 +94,11 @@ final class attempt_access {
         }
         $attemptobj->require_capability($attemptobj->is_preview() ? 'mod/quiz:preview' : 'mod/quiz:attempt');
         if ($attemptobj->get_state() !== quiz_attempt::IN_PROGRESS) {
+            throw new \moodle_exception('attemptclosed', 'qtype_scenario');
+        }
+
+        // With sequential navigation, the pages before and after the current one are closed.
+        if (!$attemptobj->check_page_access((int)$attemptobj->get_question_page($slot), false)) {
             throw new \moodle_exception('attemptclosed', 'qtype_scenario');
         }
 

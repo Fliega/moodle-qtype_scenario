@@ -52,3 +52,11 @@ Feature: Play a scenario question
     When I press "Submit and finish"
     Then I should see "Service restored late"
     And "Take back the last action" "button" should not exist
+
+  Scenario: The page stays open when the session has ended
+    Given I am on the "Server outage" "core_question > preview" page logged in as "teacher"
+    And I press "Read the system log"
+    When the session behind the scenario ends
+    And I press "Reboot the server"
+    Then I should see "The session has been logged out or has expired."
+    And I should see "Case log (1)"

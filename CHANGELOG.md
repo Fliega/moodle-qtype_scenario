@@ -2,6 +2,20 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.3
+
+- The editing form was replaced by the login page, and everything typed into it was lost, as soon as the scenario was
+  changed after the session had ended. The form now stays and shows a message next to the map. The same applies to a
+  quiz page on which a student takes an action.
+- A server that does not answer no longer blocks the actions of a scenario for ever. After a minute a message appears, and
+  the action can be taken again.
+- In a quiz with sequential navigation, a student could continue a scenario on an earlier page in a second window. This is
+  refused now, as the quiz does for all other answers.
+- When the check of a scenario fails, the reason appears next to the map. Before, a dialogue opened after every change.
+- Regrading with a version in which an action was removed, leads elsewhere or has other conditions, effects or accepted
+  answers is refused with an explanation. Before, the paths of the students were cut at this action and they lost marks. It
+  is also refused when the new version allows less going back, or has new values in its case profiles.
+
 ## 1.0.2
 
 - Typed answers and labels may contain text such as "SpO2 <92 %". The step was refused before.

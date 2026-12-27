@@ -26,11 +26,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getString} from 'core/str';
+import {request} from 'qtype_scenario/request';
 
 /** Errors after which only a reload shows the true state. */
 const RELOAD_ERRORS = ['outofdate', 'actionnotpossible', 'attemptclosed'];
@@ -171,16 +171,13 @@ const act = async(root, action, extra = {}) => {
         button.disabled = true;
     });
     try {
-        const state = await Promise.resolve(Ajax.call([{
-            methodname: 'qtype_scenario_submit_step',
-            args: {
-                qubaid: Number(root.dataset.qscnQubaid),
-                slot: Number(root.dataset.qscnSlot),
-                sequencecheck: Number(field.value),
-                action,
-                ...extra,
-            },
-        }])[0]);
+        const state = await request('qtype_scenario_submit_step', {
+            qubaid: Number(root.dataset.qscnQubaid),
+            slot: Number(root.dataset.qscnSlot),
+            sequencecheck: Number(field.value),
+            action,
+            ...extra,
+        });
         await show(root, action, state);
     } catch (error) {
         if (RELOAD_ERRORS.includes(error?.errorcode)) {
@@ -190,7 +187,11 @@ const act = async(root, action, extra = {}) => {
         root.querySelectorAll('[data-qscn-action]').forEach((button) => {
             button.disabled = false;
         });
-        Notification.exception(error);
+        if (error?.errorcode === 'servicerequireslogin') {
+            Notification.alert(await getString('error', 'moodle'), error.message);
+        } else {
+            Notification.exception(error);
+        }
     } finally {
         root.removeAttribute('aria-busy');
         pending.resolve();

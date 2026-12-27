@@ -41,3 +41,12 @@ marks; a reference solution is then checked instead.
 An action with a `pattern` is triggered by typing: `|` separates alternatives and `*` stands for any text.
 
 A scenario can have up to 200 states and 1000 actions, and its definition can be up to 2 MB in size.
+
+## Changing a question that has attempts
+
+Regrading plays the recorded actions of each student again in the new version. Texts, outcomes, costs, penalties, the type
+of an action and the optimal path can be changed, and actions and states can be added.
+
+Moodle refuses the regrade when an action was removed or leads to another state, when its conditions, effects or pattern
+changed, when a new typed action comes before an existing one in the same state, when going back is more restricted than
+before, or when the case profiles have new values. The attempts then keep the version they were made with.

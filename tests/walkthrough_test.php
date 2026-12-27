@@ -110,6 +110,65 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->check_current_mark(10);
     }
 
+    public function test_regrade_with_another_version(): void {
+        $profiles = [['name' => 'A', 'values' => ['age' => '20']]];
+        $question = $this->start(['profiles' => $profiles], 1, ['backtrackmode' => 'penalized']);
+        $definition = $question->graph->to_array();
+        $other = function (callable $change, array $options = []) use ($definition): \qtype_scenario_question {
+            $definition = json_decode(json_encode($definition), true);
+            $change($definition);
+            $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+            return \question_bank::load_question($generator->create_question('scenario', 'server', $options + [
+                'category' => $generator->create_question_category()->id,
+                'backtrackmode' => 'penalized',
+                'scenario' => json_encode($definition),
+            ])->id);
+        };
+        $check = fn(callable $change, array $options = []): ?string =>
+            $other($change, $options)->validate_can_regrade_with_other_version($question);
+
+        // Texts, scores, costs and further actions do not disturb the path.
+        $this->assertNull($check(function (array &$data): void {
+            $data['nodes'][2]['title'] = 'Shop is back';
+            $data['nodes'][3]['outcome'] = 0.4;
+            $data['edges'][3]['costs']['time'] = 30;
+            $data['edges'][3]['label'] = 'Restart';
+            $data['edges'][] = ['key' => 'wait', 'from' => 'logs', 'to' => 'logs', 'label' => 'Wait'];
+            $data['profiles'][] = ['name' => 'B', 'values' => ['age' => '30']];
+        }, ['weightoutcome' => 0.7, 'weightefficiency' => 0, 'backtrackmode' => 'free']));
+
+        $reboot = get_string('regradeaction', 'qtype_scenario', get_string('starter_reboot', 'qtype_scenario'));
+        $rotate = get_string('regradeaction', 'qtype_scenario', get_string('starter_rotate', 'qtype_scenario'));
+        $this->assertSame($reboot, $check(function (array &$data): void {
+            unset($data['edges'][3]);
+        }));
+        $this->assertSame($reboot, $check(fn(array &$data) => $data['edges'][3]['to'] = 'fixed'));
+        $this->assertSame($rotate, $check(fn(array &$data) => $data['edges'][2]['pattern'] = 'rotate*'));
+        $this->assertSame($rotate, $check(
+            fn(array &$data) => $data['edges'][2]['conditions'] = [['var' => 'key', 'op' => 'eq', 'value' => 1]]
+        ));
+        $this->assertSame(
+            get_string('regradebacktracking', 'qtype_scenario'),
+            $check(fn(array &$data) => $data, ['backtrackmode' => 'strict'])
+        );
+        $this->assertSame(
+            get_string('regradeprofiles', 'qtype_scenario'),
+            $check(fn(array &$data) => $data['profiles'] = [['name' => 'A', 'values' => ['age' => '20', 'pulse' => '90']]])
+        );
+    }
+
+    public function test_regrade_keeps_the_order_of_typed_actions(): void {
+        $first = ['key' => 'polite', 'from' => 'logs', 'to' => 'logs', 'label' => 'Ask', 'pattern' => '*please*'];
+        $second = ['key' => 'greedy', 'from' => 'logs', 'to' => 'logs', 'label' => 'Shout', 'pattern' => '*'];
+        $edges = starter::graph()->to_array()['edges'];
+        $old = $this->start(['edges' => [...$edges, $first]]);
+        $this->assertNull($this->start(['edges' => [...$edges, $first, $second]])->validate_can_regrade_with_other_version($old));
+        $this->assertSame(
+            get_string('regradeaction', 'qtype_scenario', 'Ask'),
+            $this->start(['edges' => [...$edges, $second, $first]])->validate_can_regrade_with_other_version($old)
+        );
+    }
+
     public function test_unfinished_and_unanswered(): void {
         $this->start();
         $this->act(['readlogs']);

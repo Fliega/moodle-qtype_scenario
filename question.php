@@ -23,6 +23,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_scenario\graph\edge;
 use qtype_scenario\graph\graph;
 use qtype_scenario\grading\result;
 use qtype_scenario\grading\trajectory_grader;
@@ -91,6 +92,59 @@ class qtype_scenario_question extends question_graded_automatically {
     public function apply_attempt_state(question_attempt_step $step) {
         $profile = json_decode((string)$step->get_qt_var('_profile'), true);
         $this->profile = is_array($profile) ? $profile : [];
+    }
+
+    #[\Override]
+    public function validate_can_regrade_with_other_version(question_definition $otherversion): ?string {
+        $reason = parent::validate_can_regrade_with_other_version($otherversion);
+        if ($reason !== null) {
+            return $reason;
+        }
+        // The path of the attempt is played again. It would stop at the first step that is not possible any more.
+        $changed = $this->find_changed_action($otherversion->graph);
+        if ($changed !== null) {
+            return get_string('regradeaction', 'qtype_scenario', $changed->label);
+        }
+        $freedom = array_flip([modes::BACKTRACK_STRICT, modes::BACKTRACK_PENALIZED, modes::BACKTRACK_FREE]);
+        if ($freedom[$this->backtrackmode] < $freedom[$otherversion->backtrackmode]) {
+            return get_string('regradebacktracking', 'qtype_scenario');
+        }
+        // The attempt keeps the values of its case, so new names would stay empty.
+        $names = static fn(graph $graph): array => $graph->profiles ? array_keys($graph->profiles[0]['values']) : [];
+        if (array_diff($names($this->graph), $names($otherversion->graph))) {
+            return get_string('regradeprofiles', 'qtype_scenario');
+        }
+        return null;
+    }
+
+    /**
+     * The first action of another version that cannot be taken in the same way in this version.
+     *
+     * @param graph $other Graph of the other version.
+     * @return edge|null
+     */
+    private function find_changed_action(graph $other): ?edge {
+        $typed = static fn(graph $graph, string $node): array => array_keys(
+            array_filter($graph->edges_from($node), static fn(edge $edge): bool => $edge->is_typed())
+        );
+        foreach ($other->edges as $key => $edge) {
+            $own = $this->graph->edges[$key] ?? null;
+            if (
+                $own === null
+                || [$own->from, $own->to, $own->pattern] !== [$edge->from, $edge->to, $edge->pattern]
+                || $own->conditions != $edge->conditions
+                || $own->effects != $edge->effects
+                || $this->graph->nodes[$own->to]->is_terminal() !== $other->nodes[$edge->to]->is_terminal()
+            ) {
+                return $edge;
+            }
+            // A new typed action in front would catch the texts of this one.
+            $before = $typed($other, $edge->from);
+            if ($edge->is_typed() && array_slice($typed($this->graph, $edge->from), 0, count($before)) !== $before) {
+                return $edge;
+            }
+        }
+        return null;
     }
 
     #[\Override]
