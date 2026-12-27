@@ -57,3 +57,11 @@ Feature: Build a scenario on the visual editor
     And I press "Map"
     Then I should see "The JSON cannot be read"
     And I should see "The scenario is not valid JSON" in the "[data-qscn-region=lint]" "css_element"
+
+  Scenario: The form stays open when the session has ended
+    Given I am on the "Server outage" "core_question > edit" page logged in as "teacher"
+    And I set the field "Question name" to "Server outage at night"
+    When the session behind the scenario ends
+    And I click on "Add state" "button"
+    Then I should see "The session has been logged out or has expired." in the "[data-qscn-region=lint]" "css_element"
+    And the field "Question name" matches value "Server outage at night"

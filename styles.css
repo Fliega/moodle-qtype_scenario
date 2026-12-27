@@ -616,3 +616,11 @@
         transition: none;
     }
 }
+
+/*
+ * Classes of Bootstrap 5 that Moodle 4.5 does not have. Later versions define them with more weight, so nothing changes there.
+ */
+
+.qscn-definition {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}

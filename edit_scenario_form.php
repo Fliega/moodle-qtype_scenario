@@ -63,7 +63,7 @@ class qtype_scenario_edit_form extends question_edit_form {
             'textarea',
             'scenario',
             get_string('scenario', 'qtype_scenario'),
-            ['rows' => 24, 'cols' => 100, 'class' => 'font-monospace', 'spellcheck' => 'false']
+            ['rows' => 24, 'cols' => 100, 'class' => 'qscn-definition font-monospace', 'spellcheck' => 'false']
         );
         $mform->setType('scenario', PARAM_RAW);
         $mform->addHelpButton('scenario', 'scenario', 'qtype_scenario');

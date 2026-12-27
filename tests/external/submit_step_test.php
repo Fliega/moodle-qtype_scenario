@@ -225,6 +225,18 @@ final class submit_step_test extends \advanced_testcase {
             $this->assertSame('notyourattempt', $e->errorcode);
         }
 
+        // With sequential navigation, the page before the current one is closed.
+        $this->setUser($student);
+        $DB->set_field('quiz', 'navmethod', QUIZ_NAVMETHOD_SEQ, ['id' => $attemptobj->get_quizid()]);
+        $DB->set_field('quiz_attempts', 'currentpage', 1, ['id' => $attemptobj->get_attemptid()]);
+        try {
+            $this->call($quba, $result['sequencecheck'], 'take', 'rotate', $slot);
+            $this->fail('A student could act on a page that is closed.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('attemptclosed', $e->errorcode);
+        }
+        $DB->set_field('quiz_attempts', 'currentpage', 0, ['id' => $attemptobj->get_attemptid()]);
+
         // The time is up.
         $this->setUser($student);
         $DB->set_field('quiz', 'timelimit', 60, ['id' => $attemptobj->get_quizid()]);

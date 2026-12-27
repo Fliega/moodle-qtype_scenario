@@ -8,7 +8,7 @@ on the server.
 ![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) · [Scenario
+[Features](#features) · [Compatibility](#compatibility) · [Quality](#quality) · [Installation](#installation) · [Scenario
 definition](docs/scenario-definition.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
 ![Review of a finished scenario with the grade by component and a verdict on each decision](docs/screenshots/debrief.png)
@@ -62,8 +62,25 @@ of the quiz determine what students see afterwards.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.2 (stable) |
+| Release | 1.0.3 (stable) |
 | Dependencies | None |
+
+## Quality
+
+| What | How much, version 1.0.3 |
+| --- | --- |
+| Unit tests | 144 tests with 679 checks, each on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
+| Browser tests | 7 scenarios with 146 steps in Chrome on Moodle 5.3, with accessibility checks |
+| Grading | 12,726 states of 3,000 random scenarios compared with a separate calculation |
+| Regrading after changes | 10,174 random changes that a regrade accepts, six random paths each: no path was cut or ended elsewhere |
+| Trial with realistic data | 300 students, 9 scenarios of all four modes, the largest with 200 states and 990 actions, 18,780 actions, 2,700 marks compared with marks calculated by hand; regrading, backup and two restores, copy, course reset, deletion of personal data |
+| Load | 60 students take an action at the same moment: median 0.8 seconds |
+| Outages | Server refuses, answers after 6 seconds or not at all, ended session, second window, repeated clicks |
+| Security | Both web services called by every role, for attempts of other people, with wrong values and very large definitions |
+
+Not tested: Firefox and Safari, screen readers, and more than 60 students who act at the same moment. The figures do not
+replace a trial on your own site. The [test plan](https://github.com/Fliega/moodle-qtype_scenario/blob/main/docs/TEST_PLAN.md)
+describes all cases, the test data and the measured times.
 
 ## Installation
 

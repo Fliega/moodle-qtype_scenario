@@ -2,6 +2,30 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.3
+
+- The editing form was replaced by the login page, and everything typed into it was lost, as soon as the scenario was
+  changed after the session had ended. The form now stays and shows a message next to the map. The same applies to a
+  quiz page on which a student takes an action.
+- A server that does not answer no longer blocks the actions of a scenario for ever. After a minute a message appears, and
+  the action can be taken again.
+- In a quiz with sequential navigation, a student could continue a scenario on an earlier page in a second window. This is
+  refused now, as the quiz does for all other answers.
+- When the check of a scenario fails, the reason appears next to the map. Before, a dialogue opened after every change.
+- Regrading is refused, with an explanation, when the paths of the students could stop or end at another place in the new
+  version: an action was removed or works differently, the scenario starts elsewhere, going back is more restricted, or
+  resources can run out earlier. Before, the paths were cut and the students lost marks. The rules are listed in
+  `docs/scenario-definition.md`. The other questions and attempts of the quiz are still regraded.
+- In the starter scenario and in the templates, the best action was always the first one in the list. Its place is mixed
+  now, and the help of the editor says that students see the actions in the order of the author.
+- Students can see the keys of the actions in the page source. Some keys of the starter scenario and the templates said
+  more than the action itself, such as `wipe` for "Reinstall the server". They are neutral now, and the editor says next
+  to the field that keys are visible.
+- Existing questions are not changed. If one was made from a template, or has keys such as `right`, please check the order
+  and the keys of its actions. Once students have answered it, change only the order: a regrade is refused after a key has
+  changed.
+- On Moodle 4.5, the field with the scenario as text, which is shown when JavaScript is off, had no fixed-width font.
+
 ## 1.0.2
 
 - Typed answers and labels may contain text such as "SpO2 <92 %". The step was refused before.

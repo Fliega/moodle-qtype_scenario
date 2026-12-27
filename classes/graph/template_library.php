@@ -24,6 +24,8 @@ use qtype_scenario\local\modes;
  * Ready-made scenarios that teachers can start from, one for each simulation mode.
  *
  * To add one, add it to MODES, write a method with its name that returns a definition, and add its language strings.
+ * Students see the actions in the order of the definition, so the best one must not always have the same place. The page
+ * source shows them the keys of the actions, so a key only repeats a word of the action.
  *
  * @package    qtype_scenario
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -90,14 +92,14 @@ final class template_library {
                 self::node('spill', 'injured', node::TYPE_END_FAIL, 320, 300),
             ],
             'edges' => [
-                self::edge('spill', 'warn', 'start', 'cleared', ['type' => edge::TYPE_MILESTONE]),
                 self::edge('spill', 'wipe', 'start', 'injured', ['type' => edge::TYPE_FATAL]),
-                self::edge('spill', 'protect', 'cleared', 'contained', ['type' => edge::TYPE_MILESTONE]),
+                self::edge('spill', 'warn', 'start', 'cleared', ['type' => edge::TYPE_MILESTONE]),
+                self::edge('spill', 'protect', 'cleared', 'contained', ['key' => 'gloves', 'type' => edge::TYPE_MILESTONE]),
                 self::edge('spill', 'wait', 'cleared', 'late'),
-                self::edge('spill', 'report', 'contained', 'safe', ['type' => edge::TYPE_MILESTONE]),
                 self::edge('spill', 'sink', 'contained', 'late', ['type' => edge::TYPE_HARM, 'penalty' => 0.2]),
+                self::edge('spill', 'report', 'contained', 'safe', ['type' => edge::TYPE_MILESTONE]),
             ],
-            'optimalpath' => ['warn', 'protect', 'report'],
+            'optimalpath' => ['warn', 'gloves', 'report'],
         ];
     }
 
@@ -141,19 +143,23 @@ final class template_library {
                 self::node('patient', 'delayed', node::TYPE_END_PARTIAL, 600, 180),
             ],
             'edges' => [
-                self::edge('patient', 'measure', 'start', 'low', ['type' => edge::TYPE_MILESTONE] + $costs(2, 5)),
                 self::edge('patient', 'history', 'start', 'start', $costs(5, 10)),
                 self::edge('patient', 'scan', 'start', 'start', $costs(20, 30)),
+                self::edge('patient', 'measure', 'start', 'low', ['type' => edge::TYPE_MILESTONE] + $costs(2, 5)),
                 self::edge('patient', 'sedate', 'start', 'worse', [
+                    'key' => 'sedative',
                     'type' => edge::TYPE_HARM,
                     'penalty' => 0.3,
                 ] + $costs(2, 40)),
-                self::edge('patient', 'remeasure', 'worse', 'low', $costs(2, 5)),
-                self::edge('patient', 'treat', 'low', 'recovered', ['type' => edge::TYPE_MILESTONE] + $costs(3, 5)),
+                self::edge('patient', 'remeasure', 'worse', 'low', ['key' => 'glucose2'] + $costs(2, 5)),
                 self::edge('patient', 'observe', 'low', 'low', $costs(10, 40)),
+                self::edge('patient', 'treat', 'low', 'recovered', [
+                    'key' => 'glucose',
+                    'type' => edge::TYPE_MILESTONE,
+                ] + $costs(3, 5)),
                 self::edge('patient', 'transfer', 'low', 'delayed', $costs(15, 30)),
             ],
-            'optimalpath' => ['measure', 'treat'],
+            'optimalpath' => ['measure', 'glucose'],
         ];
     }
 
@@ -178,19 +184,21 @@ final class template_library {
             'edges' => [
                 self::edge('complaint', 'apologise', 'start', 'calm', ['type' => edge::TYPE_MILESTONE] + $apology + $trust(2)),
                 self::edge('complaint', 'blame', 'start', 'angry', [
+                    'key' => 'courier',
                     'type' => edge::TYPE_HARM,
                     'penalty' => 0.1,
                 ] + $trust(-2)),
-                self::edge('complaint', 'recover', 'angry', 'calm', $apology + $trust(1)),
-                self::edge('complaint', 'insist', 'angry', 'lost'),
-                self::edge('complaint', 'ask', 'calm', 'facts', ['type' => edge::TYPE_MILESTONE]),
+                self::edge('complaint', 'recover', 'angry', 'calm', ['key' => 'apologise2'] + $apology + $trust(1)),
+                self::edge('complaint', 'insist', 'angry', 'lost', ['key' => 'repeat']),
                 self::edge('complaint', 'refund', 'calm', 'settled'),
+                self::edge('complaint', 'ask', 'calm', 'facts', ['type' => edge::TYPE_MILESTONE]),
                 self::edge('complaint', 'offer', 'facts', 'happy', [
+                    'key' => 'express',
                     'conditions' => [['var' => 'trust', 'op' => 'gte', 'value' => 2]],
                 ]),
                 self::edge('complaint', 'voucher', 'facts', 'settled'),
             ],
-            'optimalpath' => ['apologise', 'ask', 'offer'],
+            'optimalpath' => ['apologise', 'ask', 'express'],
         ];
     }
 
@@ -219,20 +227,20 @@ final class template_library {
      * Definition of an action.
      *
      * @param string $template Name of the template.
-     * @param string $key Key of the action.
+     * @param string $key Name of the texts of the action, and its key unless $more has another one.
      * @param string $from State it starts from.
      * @param string $to State it leads to.
-     * @param array $more More fields.
+     * @param array $more More fields, or another key.
      * @return array
      */
     private static function edge(string $template, string $key, string $from, string $to, array $more = []): array {
-        return [
+        return $more + [
             'key' => $key,
             'from' => $from,
             'to' => $to,
             'label' => self::text($template, $key),
             'feedback' => '<p>' . s(self::text($template, $key . '_feedback')) . '</p>',
-        ] + $more;
+        ];
     }
 
     /**

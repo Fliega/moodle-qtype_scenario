@@ -23,6 +23,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_scenario\graph\edge;
 use qtype_scenario\graph\graph;
 use qtype_scenario\grading\result;
 use qtype_scenario\grading\trajectory_grader;
@@ -91,6 +92,119 @@ class qtype_scenario_question extends question_graded_automatically {
     public function apply_attempt_state(question_attempt_step $step) {
         $profile = json_decode((string)$step->get_qt_var('_profile'), true);
         $this->profile = is_array($profile) ? $profile : [];
+    }
+
+    /**
+     * Whether an attempt at this version can be regraded with another one.
+     *
+     * The path of the attempt is played again in the other version. It must not stop or end at another place there.
+     *
+     * @param question_definition $otherversion Version to regrade with.
+     * @return string|null Reason why not.
+     */
+    #[\Override]
+    public function validate_can_regrade_with_other_version(question_definition $otherversion): ?string {
+        $reason = parent::validate_can_regrade_with_other_version($otherversion);
+        if ($reason !== null) {
+            return $reason;
+        }
+        if ($this->graph->start->key !== $otherversion->graph->start->key) {
+            return get_string('regradestart', 'qtype_scenario');
+        }
+        $changed = $this->find_changed_action($otherversion->graph);
+        if ($changed !== null) {
+            // Quiz shows the reason as HTML.
+            return get_string('regradeaction', 'qtype_scenario', s($changed->label));
+        }
+        $freedom = array_flip([modes::BACKTRACK_STRICT, modes::BACKTRACK_PENALIZED, modes::BACKTRACK_FREE]);
+        if ($freedom[$otherversion->backtrackmode] < $freedom[$this->backtrackmode]) {
+            return get_string('regradebacktracking', 'qtype_scenario');
+        }
+        if ($this->runs_out_earlier($otherversion)) {
+            return get_string('regraderesources', 'qtype_scenario');
+        }
+        // The attempt keeps the values of its case, so new names would stay empty.
+        $names = static fn(graph $graph): array => $graph->profiles ? array_keys($graph->profiles[0]['values']) : [];
+        if (array_diff($names($otherversion->graph), $names($this->graph))) {
+            return get_string('regradeprofiles', 'qtype_scenario');
+        }
+        return null;
+    }
+
+    #[\Override]
+    public function update_attempt_state_data_for_new_version(
+        question_attempt_step $oldstep,
+        question_definition $oldquestion
+    ) {
+        // The parent method asks the new version about the old one. The answer depends on the direction.
+        $reason = $oldquestion->validate_can_regrade_with_other_version($this);
+        if ($reason !== null) {
+            throw new coding_exception($reason);
+        }
+        return $oldstep->get_qt_data();
+    }
+
+    /**
+     * The first action of this version that cannot be taken in the same way in another version.
+     *
+     * @param graph $other Graph of the other version.
+     * @return edge|null
+     */
+    private function find_changed_action(graph $other): ?edge {
+        $typed = static fn(graph $graph, string $node): array => array_keys(
+            array_filter($graph->edges_from($node), static fn(edge $edge): bool => $edge->is_typed())
+        );
+        $ends = static fn(graph $graph, edge $edge): array =>
+            [$edge->type === edge::TYPE_FATAL, $graph->nodes[$edge->to]->is_terminal()];
+        foreach ($this->graph->edges as $key => $edge) {
+            $new = $other->edges[$key] ?? null;
+            if (
+                $new === null
+                || [$new->from, $new->to, $new->pattern] !== [$edge->from, $edge->to, $edge->pattern]
+                || $new->conditions != $edge->conditions
+                || $new->effects != $edge->effects
+                || $ends($other, $new) !== $ends($this->graph, $edge)
+            ) {
+                return $edge;
+            }
+            // A new typed action in front would catch the texts of this one.
+            $before = $typed($this->graph, $edge->from);
+            if ($edge->is_typed() && array_slice($typed($other, $edge->from), 0, count($before)) !== $before) {
+                return $edge;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether a resource can run out earlier in another version, which would end a path before its last action.
+     *
+     * @param self $other Other version.
+     * @return bool
+     */
+    private function runs_out_earlier(self $other): bool {
+        if ($other->scenariomode !== modes::RESOURCE) {
+            return false;
+        }
+        foreach ($other->graph->resources as $key => $new) {
+            $old = $this->graph->resources[$key] ?? null;
+            if ($old === null || $this->scenariomode !== modes::RESOURCE || $new->limit < $old->limit) {
+                return true;
+            }
+            if (
+                $this->backtrackmode === modes::BACKTRACK_PENALIZED
+                && $other->backtrackmode === modes::BACKTRACK_PENALIZED
+                && $new->backtrackcost > $old->backtrackcost
+            ) {
+                return true;
+            }
+            foreach ($this->graph->edges as $edgekey => $edge) {
+                if (($other->graph->edges[$edgekey]->costs[$key] ?? 0) > ($edge->costs[$key] ?? 0)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     #[\Override]
