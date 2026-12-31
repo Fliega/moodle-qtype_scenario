@@ -10,7 +10,7 @@ Branching scenario question type for the Moodle quiz: patient cases, troubleshoo
 
 ## Description
 
-`Question type` `question/type/scenario`
+`Question type [question/type/scenario]`
 
 A patient says something, and the student has to react. Every choice leads somewhere else. Scenario is a Moodle question type that holds a whole case, from the first situation to several endings. It needs no other plugin.
 
