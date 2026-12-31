@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,66 +6,67 @@ Scenario: branching simulation and case study question type
 
 ## Short summary
 
-Branching scenario question type for the Moodle quiz (4.5 to 5.3): decision trees, patient cases, troubleshooting and dialogues in which each choice has consequences. The path taken is marked automatically.
+Branching scenario question type for the Moodle quiz: patient cases, troubleshooting, decision trees and dialogues in which every choice has consequences. The whole path is marked automatically. For Moodle 4.5 to 5.3.
 
 ## Description
 
-### A case is more than its last answer
+"I have been dizzy since Monday, so I stopped taking the tablets."
 
-A trainee nurse, a network technician and a customer adviser have something in common: they decide with incomplete information, and every decision changes what they see next. If a quiz asks only for the final diagnosis, a lucky guess and careful reasoning get the same mark.
+What do you say now? A nursing student can explain why, tell the patient off, or ask what happened before Monday. Each reply takes time, and each leads to a different conversation. An ordinary multiple choice question stops after the first reply. A Scenario question goes on.
 
-Scenario puts the whole case into one quiz question. A student reads the situation, takes an action, sees what happens and goes on until the case ends. There can be several endings, good and bad ones.
+It is a question type for the Moodle quiz that holds a whole case: a situation, actions to choose from, and several endings. Besides health care, it suits technical support, customer service, management and every other job in which you have to decide before you know everything.
 
-### Four kinds of cases
+**A web shop is down**
 
-- Investigation: collect evidence in any sensible order before deciding
-- Sequential decision tree: one decision leads to the next
-- Limited resources: time, money or another budget runs down with each action
-- Dialogue: a conversation with replies to choose and replies to type
+Here is a case from beginning to end. The student may look at the log, restart the server, call a colleague and so on. Each action uses up minutes. They get the shop running, but only after 50 minutes. What is that worth?
 
-Each kind has a template. Case profiles can give every attempt its own values, for example different symptoms or error codes.
+The ending they reached is not the best one. You gave it 60 percent. There was one critical action, reading the log, and they did it: 100 percent. For the time you wanted 20 minutes at best and nothing from 60 on, so 50 minutes give 25 percent.
 
-### During the attempt
+If the ending counts for half, the critical actions for 30 percent and the time for 20, the total is 65. You choose these weights. Harmful actions can cost extra, and a catastrophic one ends the case.
 
-Students see the current state, the feedback on their last action and a log of what they have found so far. Meters show time, money or whatever else you defined. You decide whether going back is forbidden, costs something or is free. Only the states a student has reached are sent to the browser, so the page source does not give away the rest of the case.
+**Can they look ahead?**
 
-### What the mark is made of
+No. The browser gets only what the student has reached. There are two leaks that you have to close yourself. Actions appear in the order you gave them, so do not always put the best one first. And their short internal names can be read in the page source, so do not name one "mistake".
 
-Moodle calculates the mark from the path. You set the weights.
+**Drawing a case**
 
-- Outcome: the value of the ending that was reached
-- Critical actions: the share of necessary steps that were taken
-- Efficiency: how sparingly the resources were used
+A new question opens with a small case that already works. There are templates for an investigation, a decision tree, a case with limited time or money, and a dialogue. You edit them on a map: boxes for the situations, arrows for the actions. Before saving, the plugin looks for dead ends, for places nobody can reach, and for cases in which full marks are impossible.
 
-Harmful actions, repeated actions and going back can cost marks. A catastrophic action ends the case and can set the mark to zero.
+Start small. Six or seven situations are enough for a good discussion, and writing the texts takes longer than drawing the map. Finished cases can be saved as a file and given to a colleague.
 
-### Talking about it afterwards
+**The conversation afterwards**
 
-The review can show a verdict on every decision, the parts of the mark, and the student's path next to your reference solution. Each of these follows the review options of the quiz, so you control when it appears. That makes the question type useful for debriefing as well as for exams.
+The review can show a verdict on every decision and put the student's path next to yours. When this appears depends on the review options of the quiz. If you use the case for teaching, show it straight away. In an exam, wait until everybody is finished.
 
-### Building a case on a map
+**If you change a case that has been played**
 
-1. Install the plugin under Site administration > Plugins > Install plugins and complete the upgrade.
-2. In a question bank, create a question of the type Scenario. It opens with a small working example.
-3. Pick a template or edit the example. States and actions are drawn as a map; select one to edit its text, costs and consequences.
-4. Choose Check the scenario. It reports states nobody can reach, dead ends, loops and cases in which full marks are impossible.
-5. Preview the question and add it to a quiz.
+Texts and weights can still be changed, and new situations added. If you redirect an arrow, old paths would no longer make sense, and Moodle refuses to regrade that question and gives the reason.
 
-Scenarios can be saved as JSON files and passed on to colleagues.
+**What to expect, and what not**
 
-### Roles and personal data
+- The marks come after submission, whatever behaviour the quiz has. Feedback on an action can appear during the case.
+- Typed replies are compared with patterns you write. The plugin does not understand language.
+- There is no report on the paths of a whole class.
+- It needs JavaScript and does not run in the Moodle app.
+- Firefox, Safari and screen readers have not been tested.
 
-The plugin adds no permissions of its own. People who may add or edit questions can write scenarios, and students need the right to attempt the quiz.
+**Getting it onto your site**
 
-Attempts are kept by Moodle with the other quiz answers, and its privacy tools export and delete them there. Actions taken and simulations ended are also entries in the Moodle log. The plugin stores the last settings of a question author as preferences, which the Privacy API exports. It has no connection to other servers.
+One plugin, no dependencies, no new permissions. After the upgrade, Scenario is in the list when somebody adds a question. Two defaults, the kind of case and whether going back is allowed, are under Site administration > Plugins > Question types > Scenario.
 
-### Limits you should plan for
+**Records of an attempt**
 
-- The question always gives its results after the attempt is submitted, whatever question behaviour the quiz uses. The feedback on single actions appears during the case.
-- Typed replies are compared with patterns that you define. There is no language analysis.
-- Taking actions needs JavaScript.
-- There is no class report of the paths yet.
-- To uninstall the plugin, delete its questions first.
+Every action belongs to the quiz attempt and leaves an entry in the Moodle log. For export and deletion, Moodle treats the attempt like any other. Authors have their last settings remembered. The plugin has no connection to other servers.
+
+## Pictures
+
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. Scenario, a Moodle question type. A patient says: I have been dizzy since Monday, so I stopped taking the tablets. Of three replies the student chooses the question what happened before, a critical action that takes 2 minutes, and the patient tells more.
+2. A decision case in a quiz: the web shop is down, the log shows a full disk, and the learner chooses the next step. 10 of 60 minutes are used.
+3. The debrief after the case: how the grade came about, and each decision with its consequence and the time it cost.
+4. The own path beside the reference solution, with the steps that were taken and those that were not.
+5. The editor for teachers: the case as a map of situations and actions, with a check that every situation can be reached.
 
 ## Tags
 
