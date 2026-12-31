@@ -1,183 +1,98 @@
-# Scenario question type for Moodle
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.svg"><img src="docs/images/hero-light.svg" width="100%" alt="Scenario, a Moodle question type. A patient says: I have been dizzy since Monday, so I stopped taking the tablets. Of three replies the student chooses the question what happened before, a critical action that takes 2 minutes, and the patient tells more."></picture>
 
-A question type for branching simulations. Students work through a case step by step, and the path they take is graded
-on the server.
+<p align="center">
+<a href="https://github.com/Fliega/moodle-qtype_scenario/releases"><img src="docs/images/button-download.svg" width="124" alt="Download"></a>
+<a href="docs/scenario-definition.md"><img src="docs/images/button-write.svg" width="166" alt="Write a scenario"></a>
+</p>
 
-[![CI](https://github.com/Fliega/moodle-qtype_scenario/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-qtype_scenario/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Fliega/moodle-qtype_scenario?include_prereleases&label=release)](https://github.com/Fliega/moodle-qtype_scenario/releases)
-![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
-[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+Every reply costs time and leads somewhere else. That is how a consultation goes, or a search for a fault in a network, and a
+single multiple choice question cannot ask it. Here the whole path is one question of the quiz.
 
-[Features](#features) · [Compatibility](#compatibility) · [Quality](#quality) · [Installation](#installation) · [Scenario
-definition](docs/scenario-definition.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
+<table>
+<tr>
+<td width="56%" valign="top">
+<img src="docs/screenshots/debrief.png" alt="Review of a finished scenario: outcome 60%, critical actions 100%, efficiency 25%, grade 65%, with a verdict on each decision">
+</td>
+<td width="44%" valign="top">
 
-![Review of a finished scenario with the grade by component and a verdict on each decision](docs/screenshots/debrief.png)
+### Why 65%?
 
-## Overview
+A web shop was down. This student got it running, but late.
 
-Standard question types assess single answers. Diagnostic reasoning, troubleshooting and conversations consist of a
-series of decisions, in which each step reveals new information, uses resources and has consequences. Scenario presents
-such cases within a quiz: students choose or type actions, receive feedback and evidence, and reach one of several
-endings.
+**Outcome, 60%.** What this ending is worth.
 
-Teachers build scenarios on a visual map. Attempts are stored by the question engine of Moodle, and the review options
-of the quiz determine what students see afterwards.
+**Critical actions, 100%.** The one that mattered, reading the log, was done.
 
-## Features
+**Efficiency, 25%.** It took 50 minutes. Up to 20 would have earned everything, 60 nothing.
 
-### Simulation
+With weights of 50, 30 and 20 that makes 65%. You set the weights.
 
-- Four modes: investigation, sequential decision tree, limited resources, and dialogue with chosen and typed answers
-- Current state with the feedback on the last action, a log of everything found so far, and meters for resources such as
-  time or money
-- Going back not allowed, allowed with a penalty, or allowed without penalty for practice
-- Case profiles that give each attempt its own values, such as symptoms or error codes
-- The browser receives only the states a student has reached. Media files of other states stay locked.
+</td>
+</tr>
+</table>
 
-### Review
+Nobody can read ahead: the browser never receives a state the student has not reached. What they learn afterwards depends on
+the review options of the quiz.
 
-- Verdict on every decision, the grade by component, and a comparison with the reference solution of the teacher
+**Four kinds of cases:** an investigation, a decision tree, limited time or money, and a dialogue with replies to choose or to
+type. Each has a template, and you change it on a map of states and arrows. The checks find dead ends, loops and cases in which
+nobody can earn full marks. Case profiles give each attempt other symptoms or error codes.
 
-### Authoring
+<details>
+<summary><b>Two traps for authors</b>: the order of the actions, and their keys</summary>
 
-- Visual map of states and actions with an inspector for their fields
-- Checks for unreachable states, dead ends, loops and scenarios in which no path earns full marks
-- Four templates, one for each mode, and import and export of scenarios as JSON files
+<br>
 
-## Screenshots
+Actions appear in your order and are not shuffled, so do not always put the best one first. Their keys are visible in the page
+source, so do not call one `right` or `mistake`.
 
-| Light | Dark |
-| --- | --- |
-| ![State with the feedback on the last action, two action cards, the time used and the case log](docs/screenshots/play.png) | ![The same state in dark mode](docs/screenshots/play-dark.png) |
-| ![Path of a student next to the reference solution](docs/screenshots/comparison.png) | ![Comparison in dark mode](docs/screenshots/comparison-dark.png) |
-| ![Scenario map with states and coloured actions, and the fields of the selected state](docs/screenshots/editor.png) | ![Scenario map in dark mode](docs/screenshots/editor-dark.png) |
-| ![Review with the grade by component and a verdict on each decision](docs/screenshots/debrief.png) | ![Review in dark mode](docs/screenshots/debrief-dark.png) |
+</details>
 
-## Compatibility
+<details>
+<summary><b>Changing a case that students have already played</b>: texts yes, arrows no</summary>
 
-| | |
-| --- | --- |
-| Component | `qtype_scenario` |
-| Install path | `question/type/scenario` |
-| Moodle | 4.5 LTS to 5.3 LTS |
-| PHP | 8.1 or later, as required by the Moodle release |
-| Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.3 (stable) |
-| Dependencies | None |
+<br>
+
+Texts, weights and outcomes can change, and new states can be added. Moodle refuses a regrade when a path could now stop or end
+somewhere else, and says why. The [guide](docs/scenario-definition.md#changing-a-question-that-has-attempts) lists the rules.
+
+</details>
+
+<details>
+<summary><b>Limits</b>: 200 states, 1000 actions, quizzes and previews only</summary>
+
+<br>
+
+Taking an action needs JavaScript. Attempts always use deferred feedback, whatever the quiz sets. Media files are matched by
+name, so each file of a question needs its own name.
+
+</details>
 
 ## Quality
 
-| What | How much, version 1.0.3 |
-| --- | --- |
-| Unit tests | 144 tests with 679 checks, each on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
-| Browser tests | 7 scenarios with 146 steps in Chrome on Moodle 5.3, with accessibility checks |
+<details>
+<summary>144 unit tests, and 18,780 actions of 300 students. Not tried on Firefox or Safari.</summary>
+
+<br>
+
+| What | How much (version 1.0.3) |
+|---|---|
+| Unit tests | 144 tests with 679 checks, Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
+| Browser tests | 7 scenarios with 146 steps in Chrome on 5.3, with accessibility checks |
 | Grading | 12,726 states of 3,000 random scenarios compared with a separate calculation |
-| Regrading after changes | 10,174 random changes that a regrade accepts, six random paths each: no path was cut or ended elsewhere |
-| Trial with realistic data | 300 students, 9 scenarios of all four modes, the largest with 200 states and 990 actions, 18,780 actions, 2,700 marks compared with marks calculated by hand; regrading, backup and two restores, copy, course reset, deletion of personal data |
+| Regrading | 10,174 random changes, six paths each: no path was cut or ended elsewhere |
+| Trial | 300 students, 9 scenarios, the largest with 200 states; 2,700 marks compared with marks calculated by hand |
 | Load | 60 students take an action at the same moment: median 0.8 seconds |
-| Outages | Server refuses, answers after 6 seconds or not at all, ended session, second window, repeated clicks |
-| Security | Both web services called by every role, for attempts of other people, with wrong values and very large definitions |
+| Outages | server refusing, slow or silent, ended session, second window, repeated clicks |
 
-Not tested: Firefox and Safari, screen readers, and more than 60 students who act at the same moment. The figures do not
-replace a trial on your own site. The [test plan](https://github.com/Fliega/moodle-qtype_scenario/blob/main/docs/TEST_PLAN.md)
-describes all cases, the test data and the measured times.
+Not tested: Firefox and Safari, screen readers, and more than 60 students who act at the same moment. Play it through on your
+own site first; the [test plan](docs/TEST_PLAN.md) has the cases.
 
-## Installation
+</details>
 
-1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-qtype_scenario/releases) and upload
-   it under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to
-   `question/type/scenario` (`public/question/type/scenario` in Moodle 5.1 and later).
-2. Open *Site administration > Notifications* and complete the installation.
+**Install** on Moodle 4.5 to 5.3: upload the ZIP under *Site administration > Plugins > Install plugins*, or copy it to
+`question/type/scenario` (from Moodle 5.1 `public/question/type/scenario`). New questions start with a small case that works.
 
-Before the plugin can be uninstalled, all scenario questions have to be deleted.
+---
 
-## Configuration
-
-*Site administration > Plugins > Question types > Scenario*
-
-| Setting | Default | Purpose |
-| --- | --- | --- |
-| Simulation mode | Investigation | Default for new questions |
-| Going back | Not allowed | Default for new questions |
-
-## Quick start
-
-1. Add a question of type *Scenario* in a question bank. New questions start with a small working example, which can be
-   replaced by a template.
-2. Edit the states, actions and endings on the map, and set the resources and the reference solution.
-3. Resolve or confirm the problems listed by the checks, and save.
-4. Try the question in the preview and add it to a quiz.
-
-The fields of a scenario and the checks are described in [Scenario definition](docs/scenario-definition.md).
-
-## Grading
-
-The grade is the weighted sum of three scores, minus penalties, from 0 to 1. The weights add up to 1.
-
-| Score | Meaning |
-| --- | --- |
-| Outcome | Score of the ending reached; 0 without an ending or after a catastrophic action |
-| Critical actions | Share of the critical actions taken |
-| Efficiency | 1 up to the optimal amount of a resource, falling to 0 at its limit; mean over all resources; 0 if the outcome is 0 |
-
-Penalties come from single actions, from repeating actions and from going back. If a scenario has no critical actions or
-no resources, the other weights are scaled up. A catastrophic action always ends the simulation and can also set the
-grade to 0.
-
-## Review options
-
-| Review option of the quiz | Shows |
-| --- | --- |
-| Specific feedback | How the scenario ended, a verdict on each action with the resources it used and its feedback, and the actions taken back |
-| Marks (with specific feedback) | The grade by component with weights and penalties, and the scores of the endings |
-| Right answer | The comparison with the reference solution and the critical actions missed |
-
-Verdicts are green for critical and optimal actions, amber for costly, unneeded and repeated ones, and red for harmful
-and catastrophic ones. Without a reference solution, actions that are neither critical nor harmful get no colour.
-
-## Web services
-
-| Function | Access | Purpose |
-| --- | --- | --- |
-| `qtype_scenario_submit_step` | Owner of a quiz attempt in progress, within the time limit and access rules, or of a question preview | Take an action, or take the last one back. Returns only what the student has reached. |
-| `qtype_scenario_check_scenario` | Authors who can add or edit questions | Check a scenario while it is being edited. Stores nothing. |
-
-## Security and privacy
-
-The plugin defines no capabilities of its own; the question bank and quiz permissions of Moodle apply. It contacts no
-other server. Attempts are stored by the question engine, which also exports and deletes them for privacy requests. The
-settings of the last new scenario question are kept as user preferences, which the Privacy API exports.
-
-## Backup and restore
-
-Questions are included in course and question bank backups, and can be exported and imported as Moodle XML.
-
-## Accessibility
-
-The keys 1 to 9 take the matching action, and changes are announced to screen readers. On the map, states can be moved
-with the arrow keys. Automated accessibility checks are part of the tests.
-
-## Known limitations
-
-- Attempts always use deferred feedback, whatever behaviour the quiz sets.
-- Files are matched by name, so each media file of a question needs its own name.
-- Scenarios can be played in quizzes and question previews only.
-- Taking actions needs JavaScript. If another window changed the attempt, the page reloads to show the current state.
-- Very large scenarios may not be checked for full marks. A reference solution is then checked instead.
-
-## Roadmap
-
-- Class report of the paths students took
-- Media picker in the scenario editor
-
-## Support and contributing
-
-- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
-- Security problems: [SECURITY.md](SECURITY.md)
-- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Version history: [CHANGELOG.md](CHANGELOG.md)
-
-## License
-
-Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or
-later](LICENSE). Provided without warranty; use at your own risk.
+[Reference](docs/reference.md) | [Changes](CHANGELOG.md) | [Help](SUPPORT.md) | [Security](SECURITY.md) | [Contribute](CONTRIBUTING.md) | [GPL v3 or later](LICENSE), by [Fliega](http://fliega.com), no warranty
