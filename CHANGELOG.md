@@ -2,6 +2,10 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.5
+
+- Every template and stylesheet names its copyright holder and licence, as Moodle asks for. Nothing changes in use.
+
 ## 1.0.4
 
 - When the connection was lost, students read "TypeError: Failed to fetch" with a list of program lines. They now read that
