@@ -1,3 +1,9 @@
+/**
+ * @package    qtype_scenario
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 /* Scenario question: meters, case log, current state and actions. Colours come from the theme, so dark mode works. */
 
 .que.scenario .qscn-player {
