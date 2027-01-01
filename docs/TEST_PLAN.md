@@ -53,6 +53,8 @@ All paths are in `tests/real/sample_data.php`.
 | Unit tests | `vendor/bin/phpunit --testsuite qtype_scenario_testsuite` | no failures, no deprecations |
 | One test | `vendor/bin/phpunit --filter test_regrade_of_a_quiz` | no failures |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@qtype_scenario` | all scenarios pass |
+| JavaScript tests | `node --test 'tests/js/*.test.mjs'` in the plugin, with Node 22.15 or newer | `fail 0` |
+| One file of them | `node --test tests/js/playing.test.mjs` | `fail 0` |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 question/type/scenario` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
 
@@ -91,6 +93,13 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-29 Finish the quiz in the middle of a scenario. The ending counts 0, the critical actions taken still count.
   (automatic)
 
+- [ ] TP-74 Case 5: press the key 1 and keep it down for three seconds. One action is taken, not one after the other.
+  (automatic)
+- [ ] TP-75 Put Case 1 and Case 4 on one page. Click into the first one and press 1: nothing happens in the second one.
+  (automatic)
+- [ ] TP-76 Set "Each attempt builds on the last" to *Yes*. Stop Case 3 after two actions and finish. The next attempt goes
+  on there, with the same case profile and the same meters. Case 7 after the catastrophe stays ended. (automatic)
+
 ## Two windows, outages
 
 - [ ] TP-30 Open the attempt in two tabs and finish Case 1 in the second. An action in the first tab is not taken; the page
@@ -103,6 +112,15 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-34 Let the time limit of the quiz pass in the middle of a scenario. No further action is accepted.
 - [ ] TP-35 Set the navigation of the quiz to sequential. Open the attempt in two tabs, go to the second page in one of
   them, then take an action in the other one. Refused, the current page opens. (automatic)
+
+- [ ] TP-77 Put Case 1 and an essay on one page and write a few lines. Slow the network down, press *Read the system log*
+  and cut the network before the answer arrives. The message says that the server did not answer, and the focus is on the
+  button again. Connect and press the button once more: the action is in the case log once, the clock shows 10 minutes, and
+  the page with the essay can be submitted. (automatic)
+- [ ] TP-78 Take an action while the site is in maintenance mode, and in a network that answers every request with a login
+  page. The message is the same as without a network and names no technical details. (automatic)
+- [ ] TP-79 Hide the quiz, or suspend the enrolment, while a student is in the middle of Case 3. The next action is refused
+  and not stored. (automatic)
 
 ## What students may see
 
@@ -138,6 +156,17 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-57 Save every question without a change and compare the XML export before and after. No difference.
 - [ ] TP-58 Open the form as `...tutor` and as a student. Both are refused.
 
+- [ ] TP-80 Select a state and change its key. Without leaving the field, press another state on the map: the new key is
+  used, and the fields of the other state appear. (automatic)
+- [ ] TP-81 Select a state, press the Delete key for two seconds. One question appears. Close it with Escape and delete the
+  state again: the question comes back. (automatic)
+- [ ] TP-82 Slow the network down, click an action and at once a state. In the end the fields belong to the state.
+  (automatic)
+- [ ] TP-83 In an XML export, change `<scenariomode>` to `adventure`, `<repeatpenalty>` to `-0.5` and `<weightoutcome>` to
+  `5`, one after the other. Each import is refused and names the setting, and no question is left behind. (automatic)
+- [ ] TP-84 Export a question with the title `p<0.05 & "sure" ]]>`, a profile and a picture, import it into another course
+  and export it again. Both files are the same, apart from the number of the question. (automatic)
+
 ## Reports, regrading and copies, as a teacher
 
 - [ ] TP-60 Open Grades, Responses and Statistics. 300 attempts; the statistics count the endings.
@@ -155,6 +184,11 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
   text with its signs. (automatic)
 - [ ] TP-65 Duplicate the quiz. The copy has 9 questions and no attempts.
 - [ ] TP-66 Back up the course with users and restore it twice. Attempts, marks and paths are the same. (automatic)
+- [ ] TP-85 Unpack a course backup, write a state and an action twice into `questions.xml` and let an action lead to a state
+  that does not exist. The restore finishes, and the question works without that action. (automatic)
+- [ ] TP-86 Edit a scenario, log out in a second tab and move a state, so that the note about the session appears. Move it
+  again and change to the second tab within half a second. Log in there: the login holds. Back on the form, the check
+  works again. (automatic)
 - [ ] TP-67 Reset the course with "Remove all quiz attempts". The questions still work.
 - [ ] TP-68 Export and delete the data of one student under *Data requests*. The paths are in the export, afterwards the
   attempts of this student are gone.
@@ -168,7 +202,7 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 3. Open every report as teacher, tutor and the teacher without a group.
 4. Regrade everything without a change. No mark may differ.
 5. Let 60 students take their first action at the same moment, then the next ones. Every action counts once.
-6. Send each action twice at the same moment. One is taken, the other one is refused as out of date.
+6. Send each action twice at the same moment. It is stored once, and both answers show the same state.
 7. Install the previous release, make attempts, then update. Marks and texts are the same as before.
 
 | Measured with version 1.0.3 | Result | Limit |

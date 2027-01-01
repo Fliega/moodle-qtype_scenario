@@ -16,4 +16,5 @@ docs/images/ export-ignore
 docs/screenshots/ export-ignore
 /docs/MOODLE_DIRECTORY.md export-ignore
 /docs/TEST_PLAN.md export-ignore
+/tests/js/ export-ignore
 /tests/real/ export-ignore

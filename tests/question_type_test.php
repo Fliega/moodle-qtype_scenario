@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace qtype_scenario;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use qtype_scenario\graph\starter;
 use qtype_scenario\graph\storage;
 
@@ -36,7 +37,7 @@ require_once($CFG->dirroot . '/question/format/xml/format.php');
  * Tests for saving, loading, export and import.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_scenario
@@ -131,5 +132,114 @@ final class question_type_test extends \advanced_testcase {
         $this->assertSame(starter::graph()->to_json(), $imported->scenario);
         $files = file_get_drafarea_files($imported->casemedia)->list;
         $this->assertSame('protocol.pdf', $files[0]->filename);
+    }
+
+    /**
+     * Import a file with questions into a new category, as the import page does.
+     *
+     * @param string $xml Questions, without the element around them.
+     * @return array Whether it worked, what was shown, and the id of the category.
+     */
+    private function import(string $xml): array {
+        global $CFG;
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $context = \context_module::instance($generator->create_module('quiz', ['course' => $course->id])->cmid);
+        $category = $generator->get_plugin_generator('core_question')->create_question_category(['contextid' => $context->id]);
+        $file = make_request_directory() . '/questions.xml';
+        file_put_contents($file, '<?xml version="1.0" encoding="UTF-8"?><quiz>' . $xml . '</quiz>');
+        $format = new \qformat_xml();
+        $format->setCategory($category);
+        $format->setContexts([$context]);
+        $format->setCourse($course);
+        $format->setFilename($file);
+        $format->setMatchgrades('error');
+        $format->setCatfromfile(false);
+        $format->setContextfromfile(false);
+        $format->setStoponerror(true);
+        ob_start();
+        $done = $format->importpreprocess() && $format->importprocess();
+        return [$done, ob_get_clean(), (int)$category->id];
+    }
+
+    /**
+     * Signs, pictures and every setting arrive in another course, and a second export is the same file.
+     */
+    public function test_import_into_another_course(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $draftid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string([
+            'contextid' => \context_user::instance(get_admin()->id)->id, 'component' => 'user', 'filearea' => 'draft',
+            'itemid' => $draftid, 'filepath' => '/', 'filename' => 'ecg & "p<0.05".png',
+        ], 'picture');
+        $scenario = json_decode(starter::graph()->to_json(), true);
+        $scenario['nodes'][0]['title'] = 'p<0.05 & "sure" ]]> 李';
+        $scenario['nodes'][0]['content'] = '<p>A &amp; B, n&lt;30</p><img src="@@PLUGINFILE@@/ecg.png" alt="">';
+        $scenario['edges'][0]['label'] = '<b>Ask</b> A & B';
+        $scenario['profiles'] = [['name' => 'One', 'values' => ['pulse' => '<60']]];
+        $record = $this->create_question([
+            'name' => 'Case A & B', 'casemedia' => $draftid, 'scenario' => json_encode($scenario),
+            'scenariomode' => 'resource', 'backtrackmode' => 'penalized', 'backtrackpenalty' => 0.25, 'repeatpenalty' => 0.05,
+            'fatalzero' => 1, 'weightoutcome' => 0.2, 'weightmilestones' => 0.3,
+        ]);
+        $xml = (new \qformat_xml())->writequestion(\question_bank::load_question_data($record->id));
+
+        [$done, $output, $categoryid] = $this->import($xml);
+        $this->assertTrue($done, $output);
+        $newid = $DB->get_field_sql('SELECT MAX(id) FROM {question}');
+        $data = \question_bank::load_question_data($newid);
+        $this->assertEquals($categoryid, $data->category);
+        $question = \question_bank::load_question($newid);
+        $this->assertSame('p<0.05 & "sure" ]]> 李', $question->graph->start->title);
+        $this->assertSame(['outcome' => 0.2, 'milestones' => 0.3, 'efficiency' => 0.2], $question->weights);
+        $files = get_file_storage()->get_area_files($data->contextid, 'qtype_scenario', 'casemedia', $newid, 'id', false);
+        $this->assertSame('picture', reset($files)->get_content());
+        $strip = static fn(string $text): string => preg_replace('~<!-- question: \d+ +-->~', '', $text);
+        $this->assertSame($strip($xml), $strip((new \qformat_xml())->writequestion($data)));
+    }
+
+    /**
+     * A file with a setting that does not exist is refused with a reason, and leaves nothing behind.
+     *
+     * @dataProvider invalid_settings
+     * @param string $field Setting.
+     * @param string $value Value in the file.
+     */
+    #[DataProvider('invalid_settings')]
+    public function test_import_of_invalid_settings(string $field, string $value): void {
+        global $DB;
+        $this->resetAfterTest();
+        // The import rolls its own work back.
+        $this->preventResetByRollback();
+        $this->setAdminUser();
+        $record = $this->create_question(['name' => 'Case A']);
+        $xml = (new \qformat_xml())->writequestion(\question_bank::load_question_data($record->id));
+        $xml = preg_replace("~<{$field}>.*?</{$field}>~", "<{$field}>{$value}</{$field}>", $xml, 1, $count);
+        $this->assertSame(1, $count);
+
+        [$done, $output] = $this->import($xml);
+        $this->assertFalse($done);
+        $this->assertStringContainsString($field, $output);
+        $this->assertStringContainsString('"Case A"', $output);
+        $this->assertSame(1, $DB->count_records('question', ['qtype' => 'scenario']));
+        $this->assertSame(1, $DB->count_records('qtype_scenario_options'));
+    }
+
+    /**
+     * Settings that only an edited file can have.
+     *
+     * @return array[]
+     */
+    public static function invalid_settings(): array {
+        return [
+            'unknown mode' => ['scenariomode', 'adventure'],
+            'name too long for the table' => ['backtrackmode', 'penalized_for_everybody'],
+            'empty' => ['backtrackmode', ''],
+            'no number' => ['backtrackpenalty', 'ten'],
+            'reward for repeating' => ['repeatpenalty', '-0.5'],
+            'weight above one' => ['weightoutcome', '5'],
+        ];
     }
 }

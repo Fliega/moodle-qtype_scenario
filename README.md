@@ -71,19 +71,20 @@ name, so each file of a question needs its own name.
 ## Quality
 
 <details>
-<summary>144 unit tests, and 18,780 actions of 300 students. Not tried on Firefox or Safari.</summary>
+<summary>156 unit tests, and 18,780 actions of 300 students. Not tried on Firefox or Safari.</summary>
 
 <br>
 
-| What | How much (version 1.0.3) |
+| What | How much (version 1.0.4; rows marked * are from 1.0.3) |
 |---|---|
-| Unit tests | 144 tests with 679 checks, Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
-| Browser tests | 7 scenarios with 146 steps in Chrome on 5.3, with accessibility checks |
-| Grading | 12,726 states of 3,000 random scenarios compared with a separate calculation |
-| Regrading | 10,174 random changes, six paths each: no path was cut or ended elsewhere |
-| Trial | 300 students, 9 scenarios, the largest with 200 states; 2,700 marks compared with marks calculated by hand |
-| Load | 60 students take an action at the same moment: median 0.8 seconds |
-| Outages | server refusing, slow or silent, ended session, second window, repeated clicks |
+| Unit tests | 156 tests with 748 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
+| Browser tests | 9 scenarios with 197 steps in Chrome on 4.5 and 5.3, with accessibility checks |
+| JavaScript tests | 50 tests in Node.js 22, among them lost answers and keys that are held down |
+| Grading * | 12,726 states of 3,000 random scenarios compared with a separate calculation |
+| Regrading * | 10,174 random changes, six paths each: no path was cut or ended elsewhere |
+| Trial * | 300 students, 9 scenarios, the largest with 200 states; 2,700 marks compared with marks calculated by hand |
+| Load * | 60 students take an action at the same moment: median 0.8 seconds |
+| Outages * | server refusing, slow or silent, ended session, second window, repeated clicks |
 
 Not tested: Firefox and Safari, screen readers, and more than 60 students who act at the same moment. Play it through on your
 own site first; the [test plan](docs/TEST_PLAN.md) has the cases.

@@ -38,10 +38,11 @@ require_once($CFG->libdir . '/questionlib.php');
  * Takes one action in a scenario, or takes the last one back, and returns only what the student has now reached.
  *
  * The state machine decides whether the action is possible. The new path is stored through the question engine like any
- * other response, so the quiz, its reports and regrading see it. A sequence check refuses requests from an outdated page.
+ * other response, so the quiz, its reports and regrading see it. A sequence check refuses requests from an outdated page,
+ * except for the last action sent once more.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -141,13 +142,18 @@ final class submit_step extends external_api {
         $context = $access->get_context();
         self::validate_context($context);
         $qa = $access->require_can_act($slot);
-        if ($qa->get_sequence_check_count() !== $sequencecheck) {
-            throw new \moodle_exception('outofdate', 'qtype_scenario');
-        }
 
         /** @var \qtype_scenario_question $question */
         $question = $qa->get_question();
         $simulation = $question->get_simulation(['path' => $qa->get_last_qt_var('path')]);
+        $count = $qa->get_sequence_check_count();
+        if ($count === $sequencecheck + 1 && $simulation->ends_with($action, $edgekey, $text)) {
+            // The answer to this request was lost on its way, and the student tried again. The action counts once.
+            return (new play_state($qa, $simulation))->export();
+        }
+        if ($count !== $sequencecheck) {
+            throw new \moodle_exception('outofdate', 'qtype_scenario');
+        }
         $wasrunning = $simulation->get_status() === simulation::STATUS_RUNNING;
         $done = match ($action) {
             self::ACTION_TAKE => $edgekey !== '' && $simulation->take($edgekey),

@@ -37,7 +37,7 @@ require_once($CFG->dirroot . '/question/type/scenario/renderer.php');
  * Tests that run whole attempts through the question engine.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_scenario_question
@@ -382,6 +382,32 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $DB->update_record('quiz_attempts', ['id' => $attempt->id, 'state' => 'finished', 'timefinish' => time(),
             'sumgrades' => $this->quba->get_total_mark()]);
         return (int)$attempt->id;
+    }
+
+    /**
+     * "Each attempt builds on the last": the new attempt goes on where the old one stopped, with the same case.
+     */
+    public function test_next_attempt_goes_on(): void {
+        $profiles = [['name' => 'a', 'values' => ['who' => 'Ann']], ['name' => 'b', 'values' => ['who' => 'Bo & Co']]];
+        $question = $this->start(['profiles' => $profiles, 'nodes' => [1 => ['title' => 'Disk of {{who}}']]], 2);
+        $this->act(['readlogs']);
+        $this->finish();
+
+        $next = \question_engine::make_questions_usage_by_activity('unit_test', \context_system::instance());
+        $next->set_preferred_behaviour('deferredfeedback');
+        $slot = $next->add_question($question, 10);
+        $next->start_question_based_on($slot, $this->quba->get_question_attempt($this->slot));
+        $this->quba = $next;
+        $this->slot = $slot;
+        $this->render();
+        $this->assertStringContainsString('Disk of Bo &amp; Co', $this->currentoutput);
+
+        $this->act(['rotate']);
+        $this->finish();
+        $this->check_current_mark(10);
+        $this->assertSame('[{"e":"readlogs"},{"e":"rotate"}]', $next->get_question_attempt($slot)->get_last_qt_var('path'));
+        $next->regrade_all_questions(true);
+        $this->check_current_mark(10);
     }
 
     public function test_unfinished_and_unanswered(): void {

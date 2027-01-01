@@ -65,3 +65,23 @@ Feature: Build a scenario on the visual editor
     And I click on "Add state" "button"
     Then I should see "The session has been logged out or has expired." in the "[data-qscn-region=lint]" "css_element"
     And the field "Question name" matches value "Server outage at night"
+
+  Scenario: Rename the key of a state, go straight to the next one, and change my mind about deleting it
+    Given I am on the "Server outage" "core_question > edit" page logged in as "teacher"
+    And I click on "Disk is full" "button" in the "[data-qscn-region=canvas]" "css_element"
+    And the field "Key" matches value "logs"
+    When I click on "Key" "field"
+    And I press the end key
+    And I type "_disk"
+    And I click on "Service restored late" "button" in the "[data-qscn-region=canvas]" "css_element"
+    Then the field "Title" matches value "Service restored late"
+    And I should see "logs_disk" in the "[data-qscn-region=canvas]" "css_element"
+    When I click on "Delete state" "button" in the "[data-qscn-region=inspector]" "css_element"
+    And I should see "Service restored late" in the ".modal.show" "css_element"
+    And I press the escape key
+    Then "Service restored late" "button" should exist in the "[data-qscn-region=canvas]" "css_element"
+    # Closing the question must not block the next one.
+    When I click on "Delete state" "button" in the "[data-qscn-region=inspector]" "css_element"
+    And I click on "Delete" "button" in the ".modal.show" "css_element"
+    Then "Service restored late" "button" should not exist in the "[data-qscn-region=canvas]" "css_element"
+    And I should see "Whole scenario" in the "[data-qscn-region=inspector]" "css_element"

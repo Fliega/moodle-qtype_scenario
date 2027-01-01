@@ -27,7 +27,7 @@ use mod_quiz\quiz_attempt;
  * question preview. Usages of other components are refused until their rules are added here.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -28,7 +28,7 @@ use qtype_scenario\local\simulation;
  * Runs the real state machine and the real grader, so its answer always agrees with what students get.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

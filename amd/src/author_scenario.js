@@ -21,7 +21,7 @@
  * authors edit the field directly; the server checks the definition on save either way.
  *
  * @module     qtype_scenario/author_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,6 +29,7 @@
 import {markFormChangedFromNode} from 'core_form/changechecker';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
+import Prefetch from 'core/prefetch';
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
 import {request as callService} from 'qtype_scenario/request';
@@ -48,6 +49,9 @@ const BIGSTEP = 64;
 
 /** Milliseconds to wait after the last change before the check runs. */
 const CHECK_DELAY = 600;
+
+/** Error codes of an ended session. */
+const SESSION_ERRORS = ['servicerequireslogin', 'invalidsesskey', 'requireloginerror'];
 
 /** Same rule as the server for keys. */
 const KEY_PATTERN = /^[A-Za-z0-9_-]{1,50}$/;
@@ -101,6 +105,10 @@ class Editor {
         this.checkTimer = null;
         this.checkPending = null;
         this.checkRequest = 0;
+        this.loggedout = false;
+        this.sleeping = false;
+        this.inspectorRequest = 0;
+        this.asking = false;
         this.fieldRow = field.closest('.fitem') || field.closest('.form-group') || field.parentElement;
     }
 
@@ -141,6 +149,12 @@ class Editor {
         ['id_scenariomode', 'id_weightoutcome', 'id_weightmilestones', 'id_weightefficiency', 'id_repeatpenalty']
             .forEach((id) => document.getElementById(id)?.addEventListener('change', () => this.scheduleCheck()));
         this.field.addEventListener('input', () => this.scheduleCheck());
+        document.addEventListener('visibilitychange', () => {
+            if (this.sleeping && !document.hidden) {
+                this.sleeping = false;
+                this.scheduleCheck();
+            }
+        });
 
         if (this.readField()) {
             this.setView('visual');
@@ -387,8 +401,14 @@ class Editor {
                 optimal: list(this.data.optimalpath).includes(item.key),
             };
         }
+        const request = ++this.inspectorRequest;
         const pending = new Pending('qtype_scenario/author_scenario:inspector');
         const {html, js} = await Templates.renderForPromise(template, context);
+        if (request !== this.inspectorRequest) {
+            // Something else was selected meanwhile. These fields would change the wrong item.
+            pending.resolve();
+            return;
+        }
         const inspector = region(this.root, 'inspector');
         Templates.replaceNodeContents(inspector, html, js);
         inspector.querySelectorAll('[data-qscn-field]').forEach((input) => {
@@ -618,20 +638,35 @@ class Editor {
      */
     async deleteSelected() {
         const item = this.selected();
-        if (!item) {
+        if (!item || this.asking) {
             return;
         }
         const isNode = this.selection.kind === 'node';
         const name = String((isNode ? item.title : item.label) ?? item.key);
+        // A key that is held down, or a second click, must not open one window above the other.
+        this.asking = true;
         try {
-            await Notification.deleteCancelPromise(
-                getString(isNode ? 'deletestate' : 'deleteaction', 'qtype_scenario'),
-                getString('deleteconfirm', 'qtype_scenario', escapeText(name)),
-                getString('delete', 'core'),
+            // Not deleteCancelPromise(): closed with Escape, it never ends.
+            await Notification.deleteCancel(
+                await getString(isNode ? 'deletestate' : 'deleteaction', 'qtype_scenario'),
+                await getString('deleteconfirm', 'qtype_scenario', escapeText(name)),
+                await getString('delete', 'core'),
+                () => this.remove(item, isNode, name),
+                () => null,
             );
-        } catch (error) {
-            return;
+        } finally {
+            this.asking = false;
         }
+    }
+
+    /**
+     * Remove a state with its actions, or an action.
+     *
+     * @param {Object} item State or action.
+     * @param {boolean} isNode Whether it is a state.
+     * @param {string} name Name for the message.
+     */
+    remove(item, isNode, name) {
         if (isNode) {
             const removed = new Set(this.edges.filter((edge) => edge?.from === item.key || edge?.to === item.key)
                 .map((edge) => edge.key));
@@ -774,16 +809,23 @@ class Editor {
      * @param {PointerEvent} event Pointer event.
      */
     onPointerDown(event) {
-        const button = event.target.closest('[data-qscn-node]');
-        if (!button || event.button !== 0) {
+        const pressed = event.target.closest('[data-qscn-node]');
+        if (!pressed || event.button !== 0) {
             return;
         }
-        const item = this.nodes.find((node) => node?.key === button.dataset.qscnNode);
+        const item = this.nodes.find((node) => node?.key === pressed.dataset.qscnNode);
         if (!item) {
             return;
         }
         event.preventDefault();
-        button.focus();
+        pressed.focus();
+        let button = pressed;
+        if (!pressed.isConnected) {
+            // Leaving the field for the key has applied it and drawn the map again, so no click will follow.
+            this.select('node', item.key);
+            button = region(this.root, 'nodes').querySelector(`[data-qscn-node="${CSS.escape(String(item.key))}"]`);
+            button.focus();
+        }
         button.setPointerCapture(event.pointerId);
         this.drag = {item, button, startX: event.clientX, startY: event.clientY,
             x: Number(item.x) || 0, y: Number(item.y) || 0, moved: false};
@@ -852,7 +894,13 @@ class Editor {
         this.checkTimer = setTimeout(async() => {
             const pending = this.checkPending;
             this.checkPending = null;
-            await this.check();
+            if (this.loggedout && document.hidden) {
+                // A request would meet the login that is going on in another tab, and the empty session Moodle then
+                // starts would end it.
+                this.sleeping = true;
+            } else {
+                await this.check();
+            }
             pending.resolve();
         }, delay);
     }
@@ -877,10 +925,12 @@ class Editor {
                 weightefficiency: number('id_weightefficiency', 0.2),
                 repeatpenalty: number('id_repeatpenalty', 0),
             });
+            this.loggedout = false;
             if (request === this.checkRequest) {
                 await this.showCheck(result);
             }
         } catch (error) {
+            this.loggedout ||= SESSION_ERRORS.includes(error?.errorcode);
             // The check runs after every change, so a dialogue would interrupt the author again and again.
             if (request === this.checkRequest) {
                 const message = this.strings.checkfailed.replace('{$a}', () => escapeText(error?.message ?? ''));
@@ -945,7 +995,7 @@ class Editor {
      * @param {string} name Name to fill in.
      */
     announce(template, name) {
-        region(this.root, 'live').textContent = template.replace('{$a}', name);
+        region(this.root, 'live').textContent = template.replace('{$a}', () => name);
     }
 }
 
@@ -1136,6 +1186,8 @@ export const init = async(rootId, fieldId, contextId) => {
     }
     root.dataset.qscnReady = '1';
     const pending = new Pending('qtype_scenario/author_scenario:init');
+    Prefetch.prefetchTemplates(['author_node', 'author_edge', 'author_scenario', 'author_lint']
+        .map((name) => `qtype_scenario/${name}`));
     const keys = ['jsonunreadable', 'newstate', 'newending', 'newaction', 'added', 'deleted', 'imported', 'importjson',
         'showitem', 'checkfailed', 'nodetype_start', 'nodetype_decision', 'nodetype_end_good', 'nodetype_end_partial',
         'nodetype_end_fail'];
