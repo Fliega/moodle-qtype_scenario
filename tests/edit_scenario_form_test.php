@@ -33,7 +33,7 @@ require_once($CFG->dirroot . '/question/type/scenario/edit_scenario_form.php');
  * Tests for the editing form.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_scenario_edit_form

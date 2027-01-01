@@ -37,7 +37,7 @@ require_once($CFG->dirroot . '/question/type/scenario/backup/moodle2/restore_qty
  * Tests for backup and restore of scenario questions.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \backup_qtype_scenario_plugin
@@ -90,6 +90,47 @@ final class backup_test extends \advanced_testcase {
             $newattempt->get_question_attempt($slot)->get_last_qt_var('path')
         );
         $this->assertSame('[{"e":"readlogs"}]', $newattempt->get_question_attempt($slot)->get_last_qt_var('path'));
+
+        // A regrade plays the restored path again and comes to the same mark.
+        $quba = \question_engine::load_questions_usage_by_activity($newattempt->get_uniqueid());
+        $quba->finish_all_questions();
+        $mark = $quba->get_question_mark($slot);
+        $this->assertGreaterThan(0, $mark);
+        $quba->regrade_all_questions(true);
+        $this->assertSame($mark, $quba->get_question_mark($slot));
+    }
+
+    /**
+     * Somebody has edited the backup file by hand. The restore goes on with what can be used.
+     */
+    public function test_edited_backup(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        [$course] = $this->make_course();
+        $folder = $this->backup((int)$course->id, true);
+        $file = $CFG->tempdir . '/backup/' . $folder . '/questions.xml';
+        $xml = file_get_contents($file);
+        // The first state and the first action are there twice, and another action leads to a state that does not exist.
+        $xml = preg_replace_callback('~<(scenarionode|scenarioedge) id="\d+">.*?</\1>~s', static function (array $match): string {
+            static $seen = [];
+            $number = $seen[$match[1]] = ($seen[$match[1]] ?? 0) + 1;
+            if ($number === 1) {
+                return $match[0] . str_replace(' id="', ' id="99', $match[0]);
+            }
+            return $number === 2 && $match[1] === 'scenarioedge'
+                ? preg_replace('~<tonodeid>\d+<~', '<tonodeid>999999<', $match[0]) : $match[0];
+        }, $xml);
+        file_put_contents($file, $xml);
+
+        $before = (int)$DB->get_field_sql('SELECT MAX(id) FROM {question}');
+        $this->restore($folder, $course);
+        $newid = (int)$DB->get_field_sql("SELECT MAX(id) FROM {question} WHERE qtype = 'scenario'");
+        $this->assertGreaterThan($before, $newid);
+        $question = \question_bank::load_question($newid);
+        $starter = \qtype_scenario\graph\starter::graph();
+        $this->assertSame(array_keys($starter->nodes), array_keys($question->graph->nodes));
+        $this->assertCount(count($starter->edges) - 1, $question->graph->edges);
+        $this->assertSame('start', $question->graph->start->key);
     }
 
     public function test_identity_hash_matches_the_database(): void {
@@ -166,9 +207,18 @@ final class backup_test extends \advanced_testcase {
      * @return int Id of the new course.
      */
     private function backup_and_restore(int $courseid): int {
+        return $this->restore($this->backup($courseid, true), get_course($courseid));
+    }
+
+    /**
+     * Restore an unpacked backup into a new course.
+     *
+     * @param string $folder Name of the folder in the backup temp folder.
+     * @param \stdClass $course Course the backup was made of.
+     * @return int Id of the new course.
+     */
+    private function restore(string $folder, \stdClass $course): int {
         global $USER;
-        $folder = $this->backup($courseid, true);
-        $course = get_course($courseid);
         $newcourseid = \restore_dbops::create_new_course(
             $course->fullname . ' copy',
             $course->shortname . '_copy',

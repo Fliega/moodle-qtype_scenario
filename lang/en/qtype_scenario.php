@@ -18,7 +18,7 @@
  * English language strings of the scenario question type.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -171,6 +171,7 @@ $string['newaction'] = 'New action';
 $string['newending'] = 'New ending';
 $string['newstate'] = 'New state';
 $string['noactions'] = 'No actions yet.';
+$string['noanswer'] = 'The server did not answer. Everything you entered is still on this page. Check your connection and try again.';
 $string['nodetype_decision'] = 'Decision';
 $string['nodetype_end_fail'] = 'Failed ending';
 $string['nodetype_end_good'] = 'Best ending';

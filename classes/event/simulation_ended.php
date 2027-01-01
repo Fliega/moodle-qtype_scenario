@@ -22,7 +22,7 @@ namespace qtype_scenario\event;
  * A scenario ended because of an ending, a catastrophic action, an empty resource or a dead end.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

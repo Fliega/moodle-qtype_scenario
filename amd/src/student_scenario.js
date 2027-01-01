@@ -21,19 +21,22 @@
  * the question is kept in step, so the quiz accepts the page when it is submitted.
  *
  * @module     qtype_scenario/student_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Notification from 'core/notification';
 import Pending from 'core/pending';
+import Prefetch from 'core/prefetch';
 import Templates from 'core/templates';
 import {getString} from 'core/str';
-import {request} from 'qtype_scenario/request';
+import {request, showError} from 'qtype_scenario/request';
 
 /** Errors after which only a reload shows the true state. */
 const RELOAD_ERRORS = ['outofdate', 'actionnotpossible', 'attemptclosed'];
+
+/** Templates drawn after an action. */
+const TEMPLATES = ['qtype_scenario/entry', 'qtype_scenario/controls', 'qtype_scenario/meters'];
 
 /** Highest number key that takes an action. */
 const HOTKEYS = 9;
@@ -136,11 +139,6 @@ const show = async(root, action, state) => {
         await draw(meters, 'qtype_scenario/meters', {meters: state.meters});
     }
 
-    const field = sequenceField(root);
-    if (field) {
-        field.value = String(state.sequencecheck);
-    }
-
     const announcement = action === 'undo'
         ? await getString('announceundo', 'qtype_scenario', state.state.title)
         : await getString('announcestep', 'qtype_scenario', {action: state.lastaction.label, state: state.state.title});
@@ -166,6 +164,8 @@ const act = async(root, action, extra = {}) => {
         return;
     }
     const pending = new Pending('qtype_scenario/student_scenario:act');
+    // A disabled button loses the focus. After a failure it gets it back.
+    const focused = root.contains(document.activeElement) ? document.activeElement : null;
     root.setAttribute('aria-busy', 'true');
     root.querySelectorAll('[data-qscn-action]').forEach((button) => {
         button.disabled = true;
@@ -178,6 +178,8 @@ const act = async(root, action, extra = {}) => {
             action,
             ...extra,
         });
+        // The action is stored. Without this number the quiz would refuse the whole page, so it must not wait for the drawing.
+        field.value = String(state.sequencecheck);
         await show(root, action, state);
     } catch (error) {
         if (RELOAD_ERRORS.includes(error?.errorcode)) {
@@ -187,11 +189,10 @@ const act = async(root, action, extra = {}) => {
         root.querySelectorAll('[data-qscn-action]').forEach((button) => {
             button.disabled = false;
         });
-        if (error?.errorcode === 'servicerequireslogin') {
-            Notification.alert(await getString('error', 'moodle'), error.message);
-        } else {
-            Notification.exception(error);
+        if (focused?.isConnected) {
+            focused.focus();
         }
+        await showError(error);
     } finally {
         root.removeAttribute('aria-busy');
         pending.resolve();
@@ -229,7 +230,8 @@ const onKeyDown = (root, event) => {
         }
         return;
     }
-    if (event.altKey || event.ctrlKey || event.metaKey || !/^[1-9]$/.test(event.key)) {
+    // A key that is held down repeats itself. Only the press counts, else it would take one action after the other.
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || !/^[1-9]$/.test(event.key)) {
         return;
     }
     const button = root.querySelectorAll('[data-qscn-action="take"]')[Number(event.key) - 1];
@@ -250,6 +252,8 @@ export const init = (rootId) => {
         return;
     }
     root.dataset.qscnReady = '1';
+    Prefetch.prefetchTemplates(TEMPLATES);
+    Prefetch.prefetchStrings('qtype_scenario', ['announcestep', 'announceundo']);
 
     root.addEventListener('click', (event) => {
         const button = event.target.closest('[data-qscn-action]');

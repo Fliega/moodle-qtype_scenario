@@ -72,3 +72,37 @@ Feature: Review a finished scenario
     Then I should see "Your decisions"
     And I should not see "What you could have done"
     And I should not see "How your grade was worked out"
+
+  Scenario: The connection is lost in the middle of an action, next to an essay that is not saved yet
+    Given the following "questions" exist:
+      | questioncategory | qtype | name   | template |
+      | Test questions   | essay | Report | plain    |
+    And the following "activities" exist:
+      | activity | name   | course | idnumber |
+      | quiz     | Quiz 3 | C1     | quiz3    |
+    And quiz "Quiz 3" contains the following questions:
+      | question      | page |
+      | Server outage | 1    |
+      | Report        | 1    |
+    And user "student" has started an attempt at quiz "Quiz 3"
+    And I am on the "Quiz 3" "quiz activity" page logged in as "student"
+    And I press "Continue your attempt"
+    And I set the field with xpath "//div[contains(@class, 'essay')]//textarea" to "The disk was full, p<0.05 & more"
+    When the answer to the next action in the scenario gets lost
+    And I press "Read the system log"
+    Then I should see "The server did not answer."
+    And I should not see "Failed to fetch"
+    And I click on "Close" "button" in the ".modal.show" "css_element"
+    And I should see "Case log (0)"
+    # The server has the action already. Pressed again, it counts once.
+    When I press "Read the system log"
+    Then I should see "Disk is full"
+    And I should see "10 of 60 min used"
+    And I should see "Case log (1)"
+    When I follow "Finish attempt ..."
+    And I should not see "out of sequence"
+    And I press "Submit all and finish"
+    And I click on "Submit all and finish" "button" in the "Submit all your answers and finish?" "dialogue"
+    Then I should see "The disk was full, p<0.05 & more"
+    And I should see "Elapsed time +10 min" in the ".qscn-debrief" "css_element"
+    And "[data-qscn-verdict=repeated]" "css_element" should not exist

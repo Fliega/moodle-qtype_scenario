@@ -2,6 +2,26 @@
 
 All notable changes to this plugin are documented here.
 
+## 1.0.4
+
+- When the connection was lost, students read "TypeError: Failed to fetch" with a list of program lines. They now read that
+  the server did not answer and that the page keeps what they entered. The editor of the teacher says the same next to the
+  map.
+- An action whose answer was lost on the way can be pressed again. It is stored once. Before, the page loaded again and
+  other answers on it that were not saved yet could be lost.
+- A number key that was held down for too long took one action after the other, which cannot be undone in an exam.
+- If the new state could not be drawn, the quiz refused the whole page as "out of sequence". It is accepted now.
+- After a failed action, people who use the keyboard are back on the button they pressed, not at the top of the page.
+- Editor: pressing a state while the key of another one was being changed did not select it.
+- Editor: on a slow connection, the fields of an action could appear after another item had been selected, and changes went
+  to the wrong one.
+- Editor: holding the Delete key opened several questions, one above the other.
+- Editor: after the session has ended, a tab in the background asks nothing any more. Such a request could end the new login
+  in another tab.
+- Import: a file with an unknown mode, or with a weight or penalty that is not between 0 and 1, is refused with the name of
+  the setting. Before, the import stopped with a database error or stored the value.
+- Restore: a backup edited by hand, with a state or an action that is there twice, no longer stops with a database error.
+
 ## 1.0.3
 
 - The editing form was replaced by the login page, and everything typed into it was lost, as soon as the scenario was

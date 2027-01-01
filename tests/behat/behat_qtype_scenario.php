@@ -22,7 +22,7 @@ require_once(__DIR__ . '/../../../../../lib/behat/behat_base.php');
  * Steps for scenario questions.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -36,5 +36,25 @@ class behat_qtype_scenario extends behat_base {
     public function the_session_behind_the_scenario_ends(): void {
         global $CFG;
         $this->getSession()->setCookie('MoodleSession' . $CFG->sessioncookie, null);
+    }
+
+    /**
+     * The next request reaches the server, but its answer gets lost, as when a phone changes the network.
+     *
+     * @Given the answer to the next action in the scenario gets lost
+     * @return void
+     */
+    public function the_answer_to_the_next_action_gets_lost(): void {
+        $this->execute_script("
+            const send = window.fetch;
+            window.fetch = async(address, options) => {
+                if (!String(address).includes('qtype_scenario_submit_step')) {
+                    return send(address, options);
+                }
+                window.fetch = send;
+                await send(address, options);
+                throw new TypeError('Failed to fetch');
+            };
+        ");
     }
 }

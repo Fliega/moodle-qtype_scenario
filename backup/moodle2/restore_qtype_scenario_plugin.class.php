@@ -18,7 +18,7 @@
  * Restore of scenario questions.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,7 +29,7 @@
  * Attempts refer to actions by key, not by id, so their responses need no recoding.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -60,6 +60,10 @@ class restore_qtype_scenario_plugin extends restore_qtype_plugin {
         }
         $oldid = $data->id;
         $data->questionid = $this->get_new_parentid('question');
+        if ($DB->record_exists('qtype_scenario_nodes', ['questionid' => $data->questionid, 'nodekey' => $data->nodekey])) {
+            // Only an edited backup has a key twice. The first one counts.
+            return;
+        }
         $this->set_mapping('qtype_scenario_nodes', $oldid, $DB->insert_record('qtype_scenario_nodes', $data));
     }
 
@@ -78,6 +82,11 @@ class restore_qtype_scenario_plugin extends restore_qtype_plugin {
         $data->questionid = $this->get_new_parentid('question');
         $data->fromnodeid = $this->get_mappingid('qtype_scenario_nodes', $data->fromnodeid);
         $data->tonodeid = $this->get_mappingid('qtype_scenario_nodes', $data->tonodeid);
+        $exists = $DB->record_exists('qtype_scenario_edges', ['questionid' => $data->questionid, 'edgekey' => $data->edgekey]);
+        if ($exists || !$data->fromnodeid || !$data->tonodeid) {
+            // An action of an edited backup that is there twice, or leads to a state that is not in the backup.
+            return;
+        }
         $this->set_mapping('qtype_scenario_edges', $oldid, $DB->insert_record('qtype_scenario_edges', $data));
     }
 

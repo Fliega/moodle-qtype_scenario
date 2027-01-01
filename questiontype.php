@@ -18,7 +18,7 @@
  * Question type class of scenario questions.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -26,6 +26,7 @@
 use qtype_scenario\graph\definition_parser;
 use qtype_scenario\graph\graph;
 use qtype_scenario\graph\storage;
+use qtype_scenario\local\modes;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -37,7 +38,7 @@ require_once($CFG->dirroot . '/question/engine/lib.php');
  * Loads, saves, imports and exports scenario questions.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -94,6 +95,10 @@ class qtype_scenario extends question_type {
         if ($graph === null) {
             return (object)['error' => implode(' ', $parser->get_errors())];
         }
+        $error = $this->find_invalid_setting($question);
+        if ($error !== null) {
+            return (object)['error' => $error];
+        }
 
         $record = (object)['questionid' => $question->id];
         foreach (self::OPTION_FIELDS as $field => $default) {
@@ -129,6 +134,32 @@ class qtype_scenario extends question_type {
             );
         }
         return true;
+    }
+
+    /**
+     * Look for a setting the editing form would not accept. An imported file can contain anything.
+     *
+     * @param stdClass $question Question data from the form or from an import.
+     * @return string|null The problem, ready to show, or null if there is none.
+     */
+    private function find_invalid_setting(stdClass $question): ?string {
+        $choices = ['scenariomode' => modes::SCENARIO_MODES, 'backtrackmode' => modes::BACKTRACK_MODES];
+        foreach ($choices as $field => $allowed) {
+            if (!in_array($question->$field ?? self::OPTION_FIELDS[$field], $allowed, true)) {
+                return get_string('errorchoice', 'qtype_scenario', ['key' => s($question->name ?? ''), 'field' => $field]);
+            }
+        }
+        $fractions = ['backtrackpenalty', 'repeatpenalty', 'fatalzero'];
+        foreach (array_keys(self::DEFAULT_WEIGHTS) as $name) {
+            $fractions[] = 'weight' . $name;
+        }
+        foreach ($fractions as $field) {
+            $value = $question->$field ?? 0;
+            if (!is_numeric($value) || $value < 0 || $value > 1) {
+                return get_string('errorfraction', 'qtype_scenario', ['key' => s($question->name ?? ''), 'field' => $field]);
+            }
+        }
+        return null;
     }
 
     #[\Override]

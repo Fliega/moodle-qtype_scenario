@@ -32,7 +32,7 @@ use qtype_scenario\local\scenario_check;
  * Nothing is stored. The caller must be able to add or edit questions in the given context.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

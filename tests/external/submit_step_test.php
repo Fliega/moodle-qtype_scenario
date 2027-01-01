@@ -22,6 +22,7 @@ use core_external\external_api;
 use mod_quiz\quiz_attempt;
 use mod_quiz\quiz_settings;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use qtype_scenario\event\simulation_ended;
 use qtype_scenario\event\step_taken;
 use qtype_scenario\event\step_undone;
@@ -41,7 +42,7 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
  * Tests for the step web service.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_scenario\external\submit_step
@@ -133,6 +134,45 @@ final class submit_step_test extends \advanced_testcase {
 
         $this->expectExceptionMessage(get_string('outofdate', 'qtype_scenario'));
         $this->call($quba, $sequencecheck, 'take', 'rotate');
+    }
+
+    /**
+     * The server took the action, but its answer never arrived. The student presses the same button again.
+     */
+    public function test_action_sent_again_counts_once(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $graph = json_decode(\qtype_scenario\graph\starter::graph()->to_json(), true);
+        $keys = array_flip(array_column($graph['edges'], 'key'));
+        $graph['edges'][$keys['rotate']]['pattern'] = '*archive*';
+        $quba = $this->make_preview(['scenario' => json_encode($graph), 'backtrackmode' => 'free']);
+
+        $expected = [];
+        $check = $quba->get_question_attempt(1)->get_sequence_check_count();
+        $requests = [['take', 'readlogs', ''], ['text', '', 'Archive p<0.05'], ['undo', '', '']];
+        foreach ($requests as $request) {
+            $first = $this->call($quba, $check, ...$request);
+            $sink = $this->redirectEvents();
+            $this->assertEquals($first, $this->call($quba, $check, ...$request));
+            $this->assertSame(0, $sink->count());
+            $sink->close();
+            $check = $first['sequencecheck'];
+            $expected[] = $first['state']['key'];
+        }
+        $this->assertSame(['logs', 'fixed', 'logs'], $expected);
+        $path = \question_engine::load_questions_usage_by_activity($quba->get_id())->get_question_attempt(1)
+            ->get_last_qt_var('path');
+        $this->assertSame('[{"e":"readlogs"},{"e":"rotate","t":"Archive p<0.05"},{"u":1}]', $path);
+
+        // Two steps behind, or another text, is an old page.
+        foreach ([[$check - 2, 'undo', '', ''], [$check - 1, 'text', '', 'Archive it']] as $request) {
+            try {
+                $this->call($quba, ...$request);
+                $this->fail('An old page was accepted.');
+            } catch (\moodle_exception $e) {
+                $this->assertSame('outofdate', $e->errorcode);
+            }
+        }
     }
 
     public function test_plain_text_with_html_signs(): void {
@@ -253,6 +293,48 @@ final class submit_step_test extends \advanced_testcase {
         $DB->set_field('quiz_attempts', 'state', quiz_attempt::FINISHED, ['id' => $attemptobj->get_attemptid()]);
         $this->expectExceptionMessage(get_string('attemptclosed', 'qtype_scenario'));
         $this->call($quba, $result['sequencecheck'], 'take', 'rotate', $slot);
+    }
+
+    /**
+     * What a person loses in the middle of the attempt, also ends the scenario that is open on the screen.
+     *
+     * @dataProvider lost_access
+     * @param string $change What a teacher does meanwhile.
+     */
+    #[DataProvider('lost_access')]
+    public function test_access_lost_during_the_attempt(string $change): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$student, $attemptobj] = $this->make_quiz_attempt();
+        $quba = \question_engine::load_questions_usage_by_activity($attemptobj->get_uniqueid());
+        $slot = $attemptobj->get_slots()[0];
+        $check = $quba->get_question_attempt($slot)->get_sequence_check_count();
+        $courseid = (int)$attemptobj->get_courseid();
+        if ($change === 'suspended') {
+            $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $student->id]);
+        } else {
+            set_coursemodule_visible($attemptobj->get_cmid(), 0);
+        }
+        rebuild_course_cache($courseid, true);
+
+        $this->setUser($student);
+        try {
+            $this->call($quba, $check, 'take', 'readlogs', $slot);
+            $this->fail('The student could still act.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('requireloginerror', $e->errorcode);
+        }
+        $this->assertNull(\question_engine::load_questions_usage_by_activity($quba->get_id())
+            ->get_question_attempt($slot)->get_last_qt_var('path'));
+    }
+
+    /**
+     * Ways to lose the access.
+     *
+     * @return array[]
+     */
+    public static function lost_access(): array {
+        return ['enrolment suspended' => ['suspended'], 'quiz hidden' => ['hidden']];
     }
 
     public function test_quiz_page_can_be_saved_after_a_step(): void {

@@ -29,7 +29,7 @@ use qtype_scenario\local\step;
  * Template data of the review: the decision audit with the grade, and the comparison with the reference solution.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

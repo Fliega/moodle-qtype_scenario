@@ -29,7 +29,7 @@ use qtype_scenario\graph\node;
  * refused. A log therefore can never describe a path the scenario does not allow.
  *
  * @package    qtype_scenario
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -276,6 +276,23 @@ final class simulation {
      */
     public function get_undone_steps(): array {
         return $this->undone;
+    }
+
+    /**
+     * Whether the last thing the student did is the given one.
+     *
+     * @param string $action take, text or undo, as in the step service.
+     * @param string $edgekey Key of the action, for take.
+     * @param string $text Typed text, for text.
+     * @return bool
+     */
+    public function ends_with(string $action, string $edgekey, string $text): bool {
+        $last = $this->log ? end($this->log) : [];
+        return match ($action) {
+            'undo' => isset($last['u']),
+            'text' => $text !== '' && ($last['t'] ?? null) === $text,
+            default => ($last['e'] ?? null) === $edgekey && !isset($last['t']),
+        };
     }
 
     /**

@@ -30,7 +30,7 @@
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.3 (stable) |
+| Release | 1.0.4 (stable) |
 | Dependencies | None |
 
 ## Installation
@@ -114,6 +114,8 @@ with the arrow keys. Automated accessibility checks are part of the tests.
 - Files are matched by name, so each media file of a question needs its own name.
 - Scenarios can be played in quizzes and question previews only.
 - Taking actions needs JavaScript. If another window changed the attempt, the page reloads to show the current state.
+- With "Each attempt builds on the last", a new attempt goes on where the last one stopped. A scenario that has ended stays
+  at its end, unless going back is free.
 - Very large scenarios may not be checked for full marks. A reference solution is then checked instead.
 
 ## Roadmap
